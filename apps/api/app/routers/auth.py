@@ -32,7 +32,8 @@ def google_login(body: schemas.GoogleLoginIn, db: Session = Depends(get_db)):
     Google `sub` (falling back to a verified email match), return our JWT."""
     try:
         claims = google_auth.verify_google_id_token(body.credential)
-    except Exception:
+    except Exception as e:
+        import logging; logging.getLogger(__name__).warning("Google verify failed: %s", e)
         raise HTTPException(401, "Google sign-in could not be verified")
     email = (claims.get("email") or "").lower()
     if claims.get("email_verified") in (False, "false"):
