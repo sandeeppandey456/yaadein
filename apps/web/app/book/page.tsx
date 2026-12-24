@@ -1,5 +1,6 @@
 import Link from "next/link";
 import BookSpread from "@/components/BookSpread";
+import ExportButtons from "@/components/ExportButtons";
 
 export default function Book() {
   return (
@@ -9,8 +10,9 @@ export default function Book() {
       <BookSpread />
       <div style={{ textAlign: "center", marginTop: 34 }}>
         <Link href="/record" className="btn">🎙️ Add the next chapter</Link>{" "}
-        <button className="btn secondary">⬇ Export for print (PDF)</button>
+        
       </div>
+      <div style={{ marginTop: 28 }}><ExportButtons /></div>
     </main>
   );
 }

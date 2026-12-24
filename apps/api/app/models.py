@@ -33,6 +33,7 @@ class Prompt(Base):
     question_en: Mapped[str] = mapped_column(Text)
     question_hi: Mapped[str] = mapped_column(Text, default="")
     follow_ups: Mapped[list] = mapped_column(JSON, default=list)
+    translations: Mapped[dict] = mapped_column(JSON, default=dict)  # {ta,te,bn,mr,...}
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
 
 class PromptSession(Base):
@@ -104,6 +105,9 @@ class Share(Base):
     book_id: Mapped[str] = mapped_column(ForeignKey("books.id"), index=True)
     email: Mapped[str] = mapped_column(String)
     role: Mapped[str] = mapped_column(String, default="viewer")  # viewer|contributor
+    status: Mapped[str] = mapped_column(String, default="invited")  # invited|accepted|revoked
+    accepted_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     token: Mapped[str] = mapped_column(String, unique=True, default=uid)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
@@ -115,3 +119,45 @@ class ProviderPreference(Base):
     llm_model: Mapped[str] = mapped_column(String, default="")
     transcription_provider: Mapped[str] = mapped_column(String, default="mock")
     tts_provider: Mapped[str] = mapped_column(String, default="mock")
+
+
+class ChapterComment(Base):
+    __tablename__ = "chapter_comments"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    chapter_id: Mapped[str] = mapped_column(ForeignKey("chapters.id"), index=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class FamilyQuestion(Base):
+    """Questions relatives suggest for the storyteller."""
+    __tablename__ = "family_questions"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    book_id: Mapped[str] = mapped_column(ForeignKey("books.id"), index=True)
+    asked_by_user_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    question: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String, default="open")  # open|answered|dismissed
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class WeeklyPromptSetting(Base):
+    __tablename__ = "weekly_prompt_settings"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    storyteller_id: Mapped[str] = mapped_column(ForeignKey("storytellers.id"), unique=True, index=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    channel: Mapped[str] = mapped_column(String, default="email")  # email|whatsapp|both
+    weekday: Mapped[int] = mapped_column(Integer, default=6)  # Mon=0 ... Sun=6
+    email: Mapped[str] = mapped_column(String, default="")
+    phone: Mapped[str] = mapped_column(String, default="")  # for WhatsApp deep link, digits with country code
+    language: Mapped[str] = mapped_column(String, default="en")
+    last_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+class WeeklyPromptDelivery(Base):
+    __tablename__ = "weekly_prompt_deliveries"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    storyteller_id: Mapped[str] = mapped_column(ForeignKey("storytellers.id"), index=True)
+    prompt_id: Mapped[str] = mapped_column(ForeignKey("prompts.id"))
+    channel: Mapped[str] = mapped_column(String)
+    status: Mapped[str] = mapped_column(String)  # sent|mock_logged|link_generated|failed
+    detail: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

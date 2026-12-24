@@ -11,6 +11,13 @@ class Settings:
     storage_dir: str = os.getenv("STORAGE_DIR", "./storage")
     s3_bucket: str = os.getenv("S3_BUCKET", "")
     cors_origins: str = os.getenv("CORS_ORIGINS", "http://localhost:3000")
+    public_web_url: str = os.getenv("PUBLIC_WEB_URL", "http://localhost:3000")
+    smtp_host: str = os.getenv("SMTP_HOST", "")
+    smtp_port: int = int(os.getenv("SMTP_PORT", "587"))
+    smtp_username: str = os.getenv("SMTP_USERNAME", "")
+    smtp_password: str = os.getenv("SMTP_PASSWORD", "")
+    smtp_from: str = os.getenv("SMTP_FROM", "Yaadein <yaadein@localhost>")
+    smtp_use_tls: bool = os.getenv("SMTP_USE_TLS", "true").lower() != "false"
 
 settings = Settings()
 # Normalise Neon/Supabase URLs for SQLAlchemy + psycopg3

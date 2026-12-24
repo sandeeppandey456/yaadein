@@ -10,7 +10,13 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 0
+  "sort_order": 0,
+  "translations": {
+   "ta": "நீங்கள் வளர்ந்த வீட்டைப் பற்றி சொல்லுங்கள். காலையில் அங்கு என்ன வாசனை வரும்?",
+   "te": "మీరు పెరిగిన ఇంటి గురించి చెప్పండి. ఉదయం అక్కడ ఏ వాసన వచ్చేది?",
+   "bn": "যে বাড়িতে বড় হয়েছেন তার কথা বলুন। সকালে সেখানে কীসের গন্ধ পাওয়া যেত?",
+   "mr": "तुम्ही लहानाचे मोठे झालेल्या घराबद्दल सांगा. सकाळी तिथे कशाचा वास यायचा?"
+  }
  },
  {
   "slug": "childhood-2",
@@ -23,7 +29,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 1
+  "sort_order": 1,
+  "translations": {}
  },
  {
   "slug": "childhood-3",
@@ -36,7 +43,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 2
+  "sort_order": 2,
+  "translations": {}
  },
  {
   "slug": "childhood-4",
@@ -49,7 +57,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 3
+  "sort_order": 3,
+  "translations": {}
  },
  {
   "slug": "childhood-5",
@@ -62,7 +71,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 4
+  "sort_order": 4,
+  "translations": {}
  },
  {
   "slug": "childhood-6",
@@ -75,7 +85,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 5
+  "sort_order": 5,
+  "translations": {}
  },
  {
   "slug": "family-1",
@@ -88,7 +99,13 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 0
+  "sort_order": 0,
+  "translations": {
+   "ta": "உங்கள் அம்மாவைப் பற்றி சொல்லுங்கள் — அம்மாவாக அல்ல, ஒரு மனிதராக. அவரைச் சிரிக்க வைத்தது எது?",
+   "te": "మీ అమ్మ గురించి చెప్పండి — అమ్మగా కాదు, ఒక మనిషిగా. ఆమెను నవ్వించేది ఏమిటి?",
+   "bn": "আপনার মায়ের কথা বলুন — মা হিসেবে নয়, একজন মানুষ হিসেবে। কী তাঁকে হাসাত?",
+   "mr": "तुमच्या आईबद्दल सांगा — आई म्हणून नाही, एक व्यक्ती म्हणून. तिला हसवणारं काय होतं?"
+  }
  },
  {
   "slug": "family-2",
@@ -101,7 +118,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 1
+  "sort_order": 1,
+  "translations": {}
  },
  {
   "slug": "family-3",
@@ -114,7 +132,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 2
+  "sort_order": 2,
+  "translations": {}
  },
  {
   "slug": "family-4",
@@ -127,7 +146,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 3
+  "sort_order": 3,
+  "translations": {}
  },
  {
   "slug": "family-5",
@@ -140,7 +160,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 4
+  "sort_order": 4,
+  "translations": {}
  },
  {
   "slug": "family-6",
@@ -153,7 +174,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 5
+  "sort_order": 5,
+  "translations": {}
  },
  {
   "slug": "school-1",
@@ -166,7 +188,13 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 0
+  "sort_order": 0,
+  "translations": {
+   "ta": "உங்களுக்குள் ஏதோ ஒன்றை மாற்றிய ஒரு ஆசிரியரைப் பற்றி சொல்லுங்கள்.",
+   "te": "మీలో ఏదో మార్చిన ఒక ఉపాధ్యాయుడి గురించి చెప్పండి.",
+   "bn": "এমন একজন শিক্ষকের কথা বলুন যিনি আপনার মধ্যে কিছু বদলে দিয়েছিলেন।",
+   "mr": "तुमच्यात काहीतरी बदल घडवणाऱ्या एका शिक्षकाबद्दल सांगा."
+  }
  },
  {
   "slug": "school-2",
@@ -179,7 +207,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 1
+  "sort_order": 1,
+  "translations": {}
  },
  {
   "slug": "school-3",
@@ -192,7 +221,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 2
+  "sort_order": 2,
+  "translations": {}
  },
  {
   "slug": "school-4",
@@ -205,7 +235,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 3
+  "sort_order": 3,
+  "translations": {}
  },
  {
   "slug": "school-5",
@@ -218,7 +249,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 4
+  "sort_order": 4,
+  "translations": {}
  },
  {
   "slug": "youth-1",
@@ -231,7 +263,13 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 0
+  "sort_order": 0,
+  "translations": {
+   "ta": "நீங்கள் முதன்முதலில் பெரியவராக உணர்ந்தது எப்போது — அன்று என்ன நடந்தது?",
+   "te": "మీరు మొదటిసారి పెద్దవారిగా భావించింది ఎప్పుడు — ఆ రోజు ఏం జరిగింది?",
+   "bn": "কবে প্রথম নিজেকে প্রাপ্তবয়স্ক মনে হয়েছিল — সেদিন কী ঘটেছিল?",
+   "mr": "तुम्हाला पहिल्यांदा प्रौढ असल्यासारखं कधी वाटलं — त्या दिवशी काय घडलं?"
+  }
  },
  {
   "slug": "youth-2",
@@ -244,7 +282,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 1
+  "sort_order": 1,
+  "translations": {}
  },
  {
   "slug": "youth-3",
@@ -257,7 +296,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 2
+  "sort_order": 2,
+  "translations": {}
  },
  {
   "slug": "youth-4",
@@ -270,7 +310,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 3
+  "sort_order": 3,
+  "translations": {}
  },
  {
   "slug": "youth-5",
@@ -283,7 +324,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 4
+  "sort_order": 4,
+  "translations": {}
  },
  {
   "slug": "work-1",
@@ -296,7 +338,13 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 0
+  "sort_order": 0,
+  "translations": {
+   "ta": "உங்கள் முதல் வேலையைப் பற்றி சொல்லுங்கள் — முதல் நாள், முதல் தவறு, முதல் பாராட்டு.",
+   "te": "మీ మొదటి ఉద్యోగం గురించి చెప్పండి — మొదటి రోజు, మొదటి తప్పు, మొదటి ప్రశంస.",
+   "bn": "আপনার প্রথম চাকরির কথা বলুন — প্রথম দিন, প্রথম ভুল, প্রথম প্রশংসা।",
+   "mr": "तुमच्या पहिल्या नोकरीबद्दल सांगा — पहिला दिवस, पहिली चूक, पहिलं कौतुक."
+  }
  },
  {
   "slug": "work-2",
@@ -309,7 +357,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 1
+  "sort_order": 1,
+  "translations": {}
  },
  {
   "slug": "work-3",
@@ -322,7 +371,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 2
+  "sort_order": 2,
+  "translations": {}
  },
  {
   "slug": "work-4",
@@ -335,7 +385,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 3
+  "sort_order": 3,
+  "translations": {}
  },
  {
   "slug": "work-5",
@@ -348,7 +399,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 4
+  "sort_order": 4,
+  "translations": {}
  },
  {
   "slug": "love-1",
@@ -361,7 +413,13 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 0
+  "sort_order": 0,
+  "translations": {
+   "ta": "உங்கள் துணையை எப்படிச் சந்தித்தீர்கள்? ஒரு திரைப்படக் காட்சி போலச் சொல்லுங்கள்.",
+   "te": "మీ భాగస్వామిని ఎలా కలిశారు? ఒక సినిమా సన్నివేశంలా చెప్పండి.",
+   "bn": "আপনার সঙ্গীর সঙ্গে কীভাবে দেখা হয়েছিল? সিনেমার দৃশ্যের মতো করে বলুন।",
+   "mr": "तुमच्या जोडीदाराला तुम्ही कसे भेटलात? एखाद्या चित्रपटातील दृश्यासारखं सांगा."
+  }
  },
  {
   "slug": "love-2",
@@ -374,7 +432,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 1
+  "sort_order": 1,
+  "translations": {}
  },
  {
   "slug": "love-3",
@@ -387,7 +446,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 2
+  "sort_order": 2,
+  "translations": {}
  },
  {
   "slug": "love-4",
@@ -400,7 +460,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 3
+  "sort_order": 3,
+  "translations": {}
  },
  {
   "slug": "struggles-1",
@@ -413,7 +474,13 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 0
+  "sort_order": 0,
+  "translations": {
+   "ta": "உங்கள் வாழ்க்கையின் மிகக் கடினமான ஆண்டைப் பற்றி சொல்லுங்கள். அதை எப்படிக் கடந்தீர்கள்?",
+   "te": "మీ జీవితంలో అత్యంత కష్టమైన సంవత్సరం గురించి చెప్పండి. దాన్ని ఎలా దాటారు?",
+   "bn": "আপনার জীবনের সবচেয়ে কঠিন বছরের কথা বলুন। কীভাবে পার করেছিলেন?",
+   "mr": "तुमच्या आयुष्यातील सर्वात कठीण वर्षाबद्दल सांगा. ते तुम्ही कसं पार केलंत?"
+  }
  },
  {
   "slug": "struggles-2",
@@ -426,7 +493,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 1
+  "sort_order": 1,
+  "translations": {}
  },
  {
   "slug": "struggles-3",
@@ -439,7 +507,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 2
+  "sort_order": 2,
+  "translations": {}
  },
  {
   "slug": "struggles-4",
@@ -452,7 +521,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 3
+  "sort_order": 3,
+  "translations": {}
  },
  {
   "slug": "struggles-5",
@@ -465,7 +535,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 4
+  "sort_order": 4,
+  "translations": {}
  },
  {
   "slug": "turning_points-1",
@@ -478,7 +549,13 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 0
+  "sort_order": 0,
+  "translations": {
+   "ta": "உங்கள் வாழ்க்கையை 'முன்பு' மற்றும் 'பின்பு' எனப் பிரித்த அந்த ஒரு முடிவு எது?",
+   "te": "మీ జీవితాన్ని 'ముందు' మరియు 'తర్వాత'గా విభజించిన ఆ ఒక్క నిర్ణయం ఏమిటి?",
+   "bn": "কোন একটি সিদ্ধান্ত আপনার জীবনকে 'আগে' ও 'পরে'-তে ভাগ করে দিয়েছিল?",
+   "mr": "तुमचं आयुष्य 'आधी' आणि 'नंतर' असं विभागणारा तो एक निर्णय कोणता?"
+  }
  },
  {
   "slug": "turning_points-2",
@@ -491,7 +568,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 1
+  "sort_order": 1,
+  "translations": {}
  },
  {
   "slug": "turning_points-3",
@@ -504,7 +582,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 2
+  "sort_order": 2,
+  "translations": {}
  },
  {
   "slug": "turning_points-4",
@@ -517,7 +596,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 3
+  "sort_order": 3,
+  "translations": {}
  },
  {
   "slug": "wisdom-1",
@@ -530,7 +610,13 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 0
+  "sort_order": 0,
+  "translations": {
+   "ta": "இருபது வயதில் யாராவது சொல்லியிருக்க வேண்டும் என்று நீங்கள் விரும்பும், இப்போது தெரிந்தது என்ன?",
+   "te": "ఇరవై ఏళ్ల వయసులో ఎవరైనా చెప్పి ఉంటే బాగుండేదని మీరు అనుకునే, ఇప్పుడు తెలిసినది ఏమిటి?",
+   "bn": "এখন যা জানেন, বিশ বছর বয়সে কেউ বলে দিলে ভালো হতো বলে মনে হয়?",
+   "mr": "आता तुम्हाला जे कळतं, ते विसाव्या वर्षी कोणी सांगितलं असतं तर बरं झालं असतं असं वाटतं?"
+  }
  },
  {
   "slug": "wisdom-2",
@@ -543,7 +629,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 1
+  "sort_order": 1,
+  "translations": {}
  },
  {
   "slug": "wisdom-3",
@@ -556,7 +643,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 2
+  "sort_order": 2,
+  "translations": {}
  },
  {
   "slug": "wisdom-4",
@@ -569,7 +657,8 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 3
+  "sort_order": 3,
+  "translations": {}
  },
  {
   "slug": "wisdom-5",
@@ -582,6 +671,7 @@
    "What did it feel like in that moment?",
    "Why does this memory still stay with you?"
   ],
-  "sort_order": 4
+  "sort_order": 4,
+  "translations": {}
  }
 ]

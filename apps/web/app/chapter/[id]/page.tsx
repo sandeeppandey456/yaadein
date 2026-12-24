@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DEMO_CHAPTERS, STAGES } from "@/lib/demo";
 import ListenButton from "@/components/ListenButton";
+import Comments from "@/components/Comments";
 
 export default async function ChapterPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -16,6 +17,7 @@ export default async function ChapterPage({ params }: { params: Promise<{ id: st
         <ListenButton title={chapter.title} body={chapter.body} />
         {chapter.body.map((p, i) => <p key={i}>{p}</p>)}
       </article>
+      <Comments chapterId={chapter.id} />
       <div style={{ textAlign: "center" }}>
         <Link href="/book" className="btn secondary">← All chapters</Link>{" "}
         {next && <Link href={`/chapter/${next.id}`} className="btn">Next: {next.title} →</Link>}

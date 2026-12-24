@@ -1,5 +1,7 @@
 import "./globals.css";
 import Link from "next/link";
+import { AuthProvider } from "@/lib/auth";
+import AuthNav from "@/components/AuthNav";
 
 export const metadata = { title: "Yaadein — your life, in your voice",
   description: "Record your life stories by answering gentle guided questions. Yaadein turns them into a beautiful book you can read and hear in your own voice." };
@@ -7,7 +9,7 @@ export const metadata = { title: "Yaadein — your life, in your voice",
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en"><body>
-      <div className="wrap">
+      <AuthProvider><div className="wrap">
         <nav>
           <Link href="/" className="logo">Yaadein<span>.</span></Link>
           <div className="navlinks">
@@ -16,11 +18,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/book">My Book</Link>
             <Link href="/dashboard">Dashboard</Link>
             <Link href="/settings">Voice</Link>
+            <AuthNav />
           </div>
         </nav>
         {children}
         <footer>Yaadein — आपकी कहानी, आपकी आवाज़ में। Your life, in your voice.</footer>
-      </div>
+      </div></AuthProvider>
     </body></html>
   );
 }

@@ -3,16 +3,33 @@ from fastapi.middleware.cors import CORSMiddleware
 from .config import settings
 from .db import Base, engine, SessionLocal
 from . import models  # noqa: F401  (register tables)
-from .routers import auth, prompts, stories, voice, providers
+from .routers import auth, prompts, stories, voice, providers, family, weekly, exports
 
 app = FastAPI(title="Yaadein API", version="0.1.0",
               description="Life stories in your own voice: guided prompts -> recording -> transcript -> chapter -> narration.")
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins.split(","),
                    allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
+def _ensure_columns():
+    """Lightweight additive migration for existing DBs (new columns only)."""
+    from sqlalchemy import inspect, text
+    wanted = {"prompts": {"translations": "JSON DEFAULT '{}'"},
+              "shares": {"status": "VARCHAR DEFAULT 'invited'",
+                         "accepted_user_id": "VARCHAR", "accepted_at": "TIMESTAMP"}}
+    insp = inspect(engine)
+    with engine.begin() as conn:
+        for table, cols in wanted.items():
+            if not insp.has_table(table):
+                continue
+            have = {c["name"] for c in insp.get_columns(table)}
+            for name, ddl in cols.items():
+                if name not in have:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
+
 @app.on_event("startup")
 def startup():
     Base.metadata.create_all(engine)
+    _ensure_columns()
     db = SessionLocal()
     try: prompts.seed_prompts(db)
     finally: db.close()
@@ -30,3 +47,6 @@ app.include_router(prompts.router)
 app.include_router(stories.router)
 app.include_router(voice.router)
 app.include_router(providers.router)
+app.include_router(family.router)
+app.include_router(weekly.router)
+app.include_router(exports.router)

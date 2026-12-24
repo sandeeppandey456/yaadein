@@ -15,7 +15,7 @@ export default function Dashboard() {
           <p style={{ marginTop: 14 }}><Link href="/book" className="btn secondary">Open book</Link></p></div>
         <div className="card"><div className="icon">👨‍👩‍👧</div><h3>Family</h3>
           <p>Invite family to listen, read, and add their own questions.</p>
-          <p style={{ marginTop: 14 }}><Link href="/settings" className="btn secondary">Manage sharing</Link></p></div>
+          <p style={{ marginTop: 14 }}><Link href="/family" className="btn secondary">Invite family</Link></p></div>
       </div>
       <h3 style={{ fontSize: 24, fontWeight: "normal" }}>Journey progress</h3>
       <div className="stagegrid">

@@ -15,11 +15,11 @@ AI stage to a real provider — independently.
 flowchart LR
   subgraph Client
     WEB[Next.js web app<br/>apps/web]
-    MOB[Expo mobile app<br/>roadmap]
+    MOB[Expo mobile app<br/>apps/mobile]
   end
   subgraph API[FastAPI · apps/api]
     AUTH[Auth JWT]
-    PROMPTS[Guided prompt bank<br/>45 questions, EN+HI]
+    PROMPTS[Guided prompt bank<br/>45 questions, EN+HI+TA/TE/BN/MR core]
     PIPE[Story pipeline]
     REG[Provider registry]
   end
@@ -130,11 +130,17 @@ import the repo in Vercel, set `NEXT_PUBLIC_API_URL` to your API URL, deploy.
 
 CI: `.github/workflows/ci.yml` runs backend pytest + frontend build on every push/PR.
 
-## Roadmap
-- 📱 Mobile app (React Native/Expo) reusing this API — record on the go, weekly prompt push
-- 💌 Weekly prompt delivery by email/WhatsApp ("one question every Sunday, Papa")
-- 👨‍👩‍👧 Family invites: relatives add questions, listen, comment (shares table already in schema)
-- 🖨️ Print-on-demand hardcover export (PDF interior + cover, Indian printers)
-- 🎧 Audiobook export (all chapters narrated in own voice, MP3/M4B)
-- 🌐 More languages: Tamil, Telugu, Bengali, Marathi prompts + Sarvam voices
-- 🔁 Adaptive interviewer: LLM follow-ups based on the previous answer (endpoint exists)
+## Roadmap — status
+- ✅ Mobile app (React Native/Expo) reusing this API — `apps/mobile` (Home/Journey/Record/Book; see its README). Push notifications for the weekly question: next.
+- ✅ Weekly prompt delivery by email/WhatsApp ("one question every Sunday, Papa") — settings UI, `POST /weekly-prompts/run` for a scheduler, or `python -m app.weekly_job`. Email via SMTP env vars (mock-logged without them); WhatsApp via wa.me deep link.
+- ✅ Family invites: relatives accept an invite link, read/listen, comment on chapters, and suggest questions (`/family` page; shares table extended with status/accepted user).
+- ✅ Print-on-demand hardcover export — `GET /books/{id}/print.pdf` (6×9in interior, page numbers) + `GET /books/{id}/cover.pdf` (full wrap, spine from page count), via reportlab; buttons on My Book.
+- ✅ Audiobook export — `GET /books/{id}/audiobook?format=mp3` (ffmpeg concat) or `format=zip` (per-chapter audio + M3U playlist). Mock silence until a consented voice profile is enrolled. M4B chapters: next.
+- ✅ More languages: Tamil, Telugu, Bengali, Marathi translations for the 9 core journey questions (one per life stage) + language selector; Sarvam voices already in the provider registry. Remaining 36 questions fall back to English/Hindi.
+- ✅ Adaptive interviewer: after a recording becomes a chapter, the LLM follow-up question is shown and can be answered by voice (web + mobile).
+- ✅ Frontend auth wired to the API (register/login, token storage, demo fallback when logged out or backend unreachable); recording upload → transcribe → chapter flow live when logged in.
+
+### Next
+- 📲 Mobile push notifications + offline recording queue; EAS store builds
+- 🎧 M4B audiobook with chapter markers; print order integration with an Indian printer
+- 🌐 Translate the full 45-question bank; per-storyteller language for narration

@@ -8,21 +8,37 @@ from ..security import current_user
 router = APIRouter(tags=["prompts"])
 BANK_PATH = os.path.join(os.path.dirname(__file__), "..", "prompt_bank.json")
 
+STAGE_ORDER = ["childhood","family","school","youth","work","love","struggles","turning_points","wisdom"]
+LANGUAGES = {"en": "English", "hi": "हिन्दी", "ta": "தமிழ்", "te": "తెలుగు", "bn": "বাংলা", "mr": "मराठी"}
+
 def seed_prompts(db: Session):
-    if db.query(models.Prompt).count():
-        return
+    """Insert new prompts and backfill translations on existing rows."""
+    existing = {p.slug: p for p in db.query(models.Prompt).all()}
     for p in json.load(open(BANK_PATH, encoding="utf-8")):
-        db.add(models.Prompt(**p))
+        row = existing.get(p["slug"])
+        if row is None:
+            db.add(models.Prompt(**p))
+        elif p.get("translations") and not row.translations:
+            row.translations = p["translations"]
     db.commit()
 
-def prompt_dict(p): return {"id": p.id, "slug": p.slug, "stage": p.stage,
-    "question_en": p.question_en, "question_hi": p.question_hi, "follow_ups": p.follow_ups}
+def prompt_dict(p, language=None):
+    translations = p.translations or {}
+    question = p.question_en
+    if language == "hi": question = p.question_hi or question
+    elif language: question = translations.get(language) or question
+    return {"id": p.id, "slug": p.slug, "stage": p.stage, "question": question,
+            "question_en": p.question_en, "question_hi": p.question_hi,
+            "translations": translations, "follow_ups": p.follow_ups}
+
+@router.get("/languages")
+def languages(): return [{"code": k, "label": v} for k, v in LANGUAGES.items()]
 
 @router.get("/prompts")
-def list_prompts(stage: str | None = None, db: Session = Depends(get_db)):
+def list_prompts(stage: str | None = None, language: str | None = None, db: Session = Depends(get_db)):
     q = db.query(models.Prompt)
     if stage: q = q.filter_by(stage=stage)
-    return [prompt_dict(p) for p in q.order_by(models.Prompt.stage, models.Prompt.sort_order)]
+    return [prompt_dict(p, language) for p in q.order_by(models.Prompt.stage, models.Prompt.sort_order)]
 
 @router.get("/prompts/stages")
 def stages(db: Session = Depends(get_db)):
@@ -34,7 +50,7 @@ def next_prompt(storyteller_id: str, db: Session = Depends(get_db), user=Depends
     """Guided journey: first prompt (in stage order) the storyteller has not answered yet."""
     done = {s.prompt_id for s in db.query(models.PromptSession)
             .filter_by(storyteller_id=storyteller_id, status="chapter_created")}
-    stage_order = ["childhood","family","school","youth","work","love","struggles","turning_points","wisdom"]
+    stage_order = STAGE_ORDER
     prompts = sorted(db.query(models.Prompt).all(),
                      key=lambda p: (stage_order.index(p.stage) if p.stage in stage_order else 99, p.sort_order))
     for p in prompts:

@@ -28,3 +28,15 @@ class ProviderPreferenceIn(BaseModel):
 class FollowupsIn(BaseModel):
     transcript: str; prompt_question: str = ""
     provider: str | None = None; model: str | None = None
+
+class InviteAcceptIn(BaseModel):
+    token: str
+class CommentIn(BaseModel):
+    body: str = Field(min_length=1, max_length=4000)
+class FamilyQuestionIn(BaseModel):
+    question: str = Field(min_length=3, max_length=1000)
+class WeeklyPromptSettingIn(BaseModel):
+    storyteller_id: str; enabled: bool = True; channel: str = "email"
+    weekday: int = Field(default=6, ge=0, le=6); email: str = ""; phone: str = ""; language: str = "en"
+class WeeklyRunIn(BaseModel):
+    storyteller_id: str | None = None; force: bool = False

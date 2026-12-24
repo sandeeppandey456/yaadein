@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { PROVIDERS } from "@/lib/providers";
+import WeeklySettings from "@/components/WeeklySettings";
 
 function ProviderSelect({ label, options, value, onChange }: any) {
   return (<>
@@ -38,7 +39,7 @@ export default function Settings() {
         <label>Storyteller name</label><input defaultValue="Papa" />
         <label>Preferred language</label>
         <select defaultValue="hinglish"><option value="en">English</option><option value="hi">हिन्दी</option>
-          <option value="hinglish">Hinglish (mix)</option></select>
+          <option value="hinglish">Hinglish (mix)</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="bn">বাংলা</option><option value="mr">मराठी</option></select>
         <h4 style={{ fontWeight: "normal" }}>Voice cloning consent</h4>
         <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>
           Yaadein only clones a voice with explicit consent, and only to narrate that person's own stories.
@@ -54,6 +55,7 @@ export default function Settings() {
           {saved && <p style={{ color: "var(--accent)" }}>✓ Consent recorded. In the full app, sample recording starts here.</p>}
         </div>
       </div>
+      <WeeklySettings />
     </main>
   );
 }
