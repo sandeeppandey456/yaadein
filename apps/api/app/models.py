@@ -1,0 +1,117 @@
+import uuid
+from datetime import datetime, timezone
+from sqlalchemy import String, Text, ForeignKey, Boolean, Integer, DateTime, JSON
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from .db import Base
+
+def uid(): return str(uuid.uuid4())
+def now(): return datetime.now(timezone.utc)
+
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    email: Mapped[str] = mapped_column(String, unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String)
+    name: Mapped[str] = mapped_column(String, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class Storyteller(Base):
+    __tablename__ = "storytellers"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    owner_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    display_name: Mapped[str] = mapped_column(String)
+    relation: Mapped[str] = mapped_column(String, default="self")  # self|mother|father|grandparent...
+    birth_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    language: Mapped[str] = mapped_column(String, default="en")  # en|hi|hinglish|...
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class Prompt(Base):
+    __tablename__ = "prompts"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    slug: Mapped[str] = mapped_column(String, unique=True, index=True)
+    stage: Mapped[str] = mapped_column(String, index=True)
+    question_en: Mapped[str] = mapped_column(Text)
+    question_hi: Mapped[str] = mapped_column(Text, default="")
+    follow_ups: Mapped[list] = mapped_column(JSON, default=list)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+
+class PromptSession(Base):
+    __tablename__ = "prompt_sessions"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    storyteller_id: Mapped[str] = mapped_column(ForeignKey("storytellers.id"), index=True)
+    prompt_id: Mapped[str] = mapped_column(ForeignKey("prompts.id"))
+    status: Mapped[str] = mapped_column(String, default="started")  # started|recorded|chapter_created
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class Recording(Base):
+    __tablename__ = "recordings"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    storyteller_id: Mapped[str] = mapped_column(ForeignKey("storytellers.id"), index=True)
+    prompt_session_id: Mapped[str | None] = mapped_column(ForeignKey("prompt_sessions.id"), nullable=True)
+    storage_key: Mapped[str] = mapped_column(String)
+    mime_type: Mapped[str] = mapped_column(String, default="audio/webm")
+    duration_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class Transcript(Base):
+    __tablename__ = "transcripts"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    recording_id: Mapped[str] = mapped_column(ForeignKey("recordings.id"), index=True)
+    text: Mapped[str] = mapped_column(Text)
+    language: Mapped[str] = mapped_column(String, default="en")
+    provider: Mapped[str] = mapped_column(String, default="mock")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class Chapter(Base):
+    __tablename__ = "chapters"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    storyteller_id: Mapped[str] = mapped_column(ForeignKey("storytellers.id"), index=True)
+    recording_id: Mapped[str | None] = mapped_column(ForeignKey("recordings.id"), nullable=True)
+    prompt_id: Mapped[str | None] = mapped_column(ForeignKey("prompts.id"), nullable=True)
+    stage: Mapped[str] = mapped_column(String, default="life")
+    title: Mapped[str] = mapped_column(String)
+    body_markdown: Mapped[str] = mapped_column(Text)
+    summary: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String, default="draft")  # draft|published
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    audio_key: Mapped[str | None] = mapped_column(String, nullable=True)  # synthesised narration
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+class VoiceProfile(Base):
+    __tablename__ = "voice_profiles"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    storyteller_id: Mapped[str] = mapped_column(ForeignKey("storytellers.id"), unique=True, index=True)
+    provider: Mapped[str] = mapped_column(String, default="mock")
+    provider_voice_id: Mapped[str] = mapped_column(String, default="")
+    # Safeguard: cloning is only allowed for the storyteller's OWN voice with explicit consent.
+    consent_given: Mapped[bool] = mapped_column(Boolean, default=False)
+    consent_text_version: Mapped[str] = mapped_column(String, default="")
+    sample_recording_ids: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class Book(Base):
+    __tablename__ = "books"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    storyteller_id: Mapped[str] = mapped_column(ForeignKey("storytellers.id"), index=True)
+    title: Mapped[str] = mapped_column(String)
+    subtitle: Mapped[str] = mapped_column(String, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class Share(Base):
+    __tablename__ = "shares"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    book_id: Mapped[str] = mapped_column(ForeignKey("books.id"), index=True)
+    email: Mapped[str] = mapped_column(String)
+    role: Mapped[str] = mapped_column(String, default="viewer")  # viewer|contributor
+    token: Mapped[str] = mapped_column(String, unique=True, default=uid)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class ProviderPreference(Base):
+    __tablename__ = "provider_preferences"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), unique=True, index=True)
+    llm_provider: Mapped[str] = mapped_column(String, default="mock")
+    llm_model: Mapped[str] = mapped_column(String, default="")
+    transcription_provider: Mapped[str] = mapped_column(String, default="mock")
+    tts_provider: Mapped[str] = mapped_column(String, default="mock")

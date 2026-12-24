@@ -1,0 +1,23 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: yaadein, POSTGRES_PASSWORD: yaadein, POSTGRES_DB: yaadein }
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+  api:
+    build: apps/api
+    environment:
+      DATABASE_URL: postgresql://yaadein:yaadein@db:5432/yaadein
+      JWT_SECRET: dev-secret-change-me
+      CORS_ORIGINS: http://localhost:3000
+    ports: ["8000:8000"]
+    depends_on: [db]
+  web:
+    image: node:22-alpine
+    working_dir: /web
+    volumes: ["./apps/web:/web"]
+    environment: { NEXT_PUBLIC_API_URL: http://localhost:8000 }
+    command: sh -c "npm install && npm run dev -- -H 0.0.0.0"
+    ports: ["3000:3000"]
+    depends_on: [api]
+volumes: { pgdata: {} }

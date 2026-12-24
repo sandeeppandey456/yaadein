@@ -1,0 +1,1 @@
+node_modules/ .next/ __pycache__/ .venv/ *.db storage/ .env .env.local

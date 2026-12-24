@@ -1,0 +1,35 @@
+/** Fallback catalogue shown when the API is offline; live data comes from GET /providers. */
+export const PROVIDERS = {
+  llm: [
+    ["mock", "Mock (demo, no key)", "Always free"],
+    ["gemini", "Google Gemini", "Generous free tier"],
+    ["groq", "Groq", "Free tier, very fast"],
+    ["openrouter", "OpenRouter", "Many :free models"],
+    ["cerebras", "Cerebras", "Free tier"],
+    ["mistral", "Mistral", "Free tier"],
+    ["together", "Together AI", "Free credits"],
+    ["openai", "OpenAI", "Paid"],
+    ["anthropic", "Anthropic Claude", "Paid, best prose"],
+    ["grok", "xAI Grok", "Paid"],
+    ["ollama", "Ollama (local)", "Free, on your machine"],
+  ],
+  transcription: [
+    ["mock", "Mock (demo)", "Demo transcript"],
+    ["groq-whisper", "Groq Whisper", "Free tier"],
+    ["sarvam", "Sarvam AI — Indian languages", "Hindi + 10 languages, free credits"],
+    ["deepgram", "Deepgram", "$200 free credit"],
+    ["assemblyai", "AssemblyAI", "Free tier"],
+    ["openai-whisper", "OpenAI Whisper", "Paid, excellent Hinglish"],
+    ["faster-whisper", "faster-whisper (local)", "Free, self-hosted"],
+  ],
+  tts: [
+    ["mock", "Mock (demo)", "Placeholder audio"],
+    ["elevenlabs", "ElevenLabs (voice cloning)", "Free tier ~10k chars/mo"],
+    ["sarvam", "Sarvam AI — Indian voices", "Hindi TTS, free credits"],
+    ["cartesia", "Cartesia (cloning)", "Free tier"],
+    ["playht", "PlayHT (cloning)", "Free tier"],
+    ["openai-tts", "OpenAI TTS", "Preset voices"],
+    ["piper", "Piper (local)", "Free offline"],
+    ["xtts", "Coqui XTTS (local cloning)", "Free, self-hosted"],
+  ],
+} as const;

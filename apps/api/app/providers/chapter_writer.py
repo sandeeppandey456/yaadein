@@ -1,0 +1,64 @@
+"""Chapter writer + follow-up generation via the provider registry.
+Generic OpenAI-compatible adapter covers OpenAI/OpenRouter/Gemini/Grok/Groq/Together/
+Cerebras/Mistral/Ollama; Anthropic uses its native API; mock is deterministic."""
+import json, re, httpx
+from . import registry
+
+SYSTEM = ("You are a memoir editor. Rewrite the spoken transcript into a publish-worthy book chapter. "
+          "Preserve the storyteller's voice, facts, names and emotional truth. Remove fillers and repetition, "
+          "add paragraph breaks. Do not invent events. "
+          'Return JSON only: {"title": ..., "summary": one line, "body_markdown": ...}')
+
+def _mock(transcript, prompt_question):
+    text = re.sub(r"\b(uh|um|you know)\b", "", transcript, flags=re.I)
+    text = re.sub(r"\s+", " ", text).strip().lstrip(", ").capitalize()
+    sentences = re.split(r"(?<=[.!?])\s+", text)
+    paras, cur = [], []
+    for s in sentences:
+        cur.append(s.strip())
+        if len(cur) == 3: paras.append(" ".join(cur)); cur = []
+    if cur: paras.append(" ".join(cur))
+    title = "The House by the Railway Line" if "railway" in text.lower() else "A Memory Worth Keeping"
+    return {"title": title, "summary": paras[0][:140] if paras else "",
+            "body_markdown": "\n\n".join(paras), "provider": "mock", "model": "mock"}
+
+def _llm_chat(system, user, provider=None, model=None):
+    pid, key, base, mdl = registry.resolve_llm(provider, model)
+    if pid == "mock": return None, pid, mdl
+    with httpx.Client(timeout=120) as c:
+        if pid == "anthropic":
+            r = c.post("https://api.anthropic.com/v1/messages",
+                       headers={"x-api-key": key, "anthropic-version": "2023-06-01"},
+                       json={"model": mdl, "max_tokens": 2000, "system": system,
+                             "messages": [{"role": "user", "content": user}]})
+            r.raise_for_status(); return r.json()["content"][0]["text"], pid, mdl
+        headers = {"Authorization": f"Bearer {key}"} if key else {}
+        r = c.post(f"{base}/chat/completions", headers=headers,
+                   json={"model": mdl, "messages": [{"role": "system", "content": system},
+                                                     {"role": "user", "content": user}]})
+        r.raise_for_status(); return r.json()["choices"][0]["message"]["content"], pid, mdl
+
+def write_chapter(transcript, prompt_question, storyteller_name="", provider=None, model=None):
+    user = f"Storyteller: {storyteller_name}\nGuided question: {prompt_question}\n\nTranscript:\n{transcript}"
+    try:
+        text, pid, mdl = _llm_chat(SYSTEM, user, provider, model)
+        if text:
+            d = json.loads(re.search(r"\{.*\}", text, re.S).group(0))
+            return {**d, "provider": pid, "model": mdl}
+    except Exception:
+        pass
+    return _mock(transcript, prompt_question)
+
+def generate_followups(transcript, prompt_question, provider=None, model=None):
+    """Adaptive follow-up probes based on what the storyteller just said."""
+    try:
+        text, pid, mdl = _llm_chat(
+            "Given a memoir answer, return JSON {\"follow_ups\": [3 short, warm, specific follow-up questions]}",
+            f"Question: {prompt_question}\nAnswer: {transcript}", provider, model)
+        if text:
+            return {"follow_ups": json.loads(re.search(r"\{.*\}", text, re.S).group(0))["follow_ups"],
+                    "provider": pid, "model": mdl}
+    except Exception:
+        pass
+    return {"follow_ups": ["What happened next?", "Who else was there, and what did they say?",
+                           "Why does this memory still stay with you?"], "provider": "mock", "model": "mock"}
