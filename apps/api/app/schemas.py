@@ -40,3 +40,10 @@ class WeeklyPromptSettingIn(BaseModel):
     weekday: int = Field(default=6, ge=0, le=6); email: str = ""; phone: str = ""; language: str = "en"
 class WeeklyRunIn(BaseModel):
     storyteller_id: str | None = None; force: bool = False
+
+class GoogleLoginIn(BaseModel):
+    credential: str  # Google ID token from Google Identity Services
+class WhatsAppLinkIn(BaseModel):
+    storyteller_id: str; phone: str
+class WhatsAppSendQuestionIn(BaseModel):
+    storyteller_id: str; phone: str | None = None; prompt_id: str | None = None

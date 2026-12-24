@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .config import settings
 from .db import Base, engine, SessionLocal
 from . import models  # noqa: F401  (register tables)
-from .routers import auth, prompts, stories, voice, providers, family, weekly, exports
+from .routers import auth, prompts, stories, voice, providers, family, weekly, exports, whatsapp
 
 app = FastAPI(title="Yaadein API", version="0.1.0",
               description="Life stories in your own voice: guided prompts -> recording -> transcript -> chapter -> narration.")
@@ -14,6 +14,8 @@ def _ensure_columns():
     """Lightweight additive migration for existing DBs (new columns only)."""
     from sqlalchemy import inspect, text
     wanted = {"prompts": {"translations": "JSON DEFAULT '{}'"},
+              "users": {"google_sub": "VARCHAR"},
+              "storytellers": {"whatsapp_phone": "VARCHAR DEFAULT ''"},
               "shares": {"status": "VARCHAR DEFAULT 'invited'",
                          "accepted_user_id": "VARCHAR", "accepted_at": "TIMESTAMP"}}
     insp = inspect(engine)
@@ -50,3 +52,4 @@ app.include_router(providers.router)
 app.include_router(family.router)
 app.include_router(weekly.router)
 app.include_router(exports.router)
+app.include_router(whatsapp.router)

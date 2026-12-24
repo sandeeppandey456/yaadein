@@ -3,6 +3,7 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { login, register } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import GoogleSignIn from "@/components/GoogleSignIn";
 
 function LoginForm() {
   const router = useRouter();
@@ -26,6 +27,7 @@ function LoginForm() {
     <main><h2 className="section">{mode === "login" ? "Welcome back" : "Begin your book"}</h2>
       <p className="sub">Log in to save recordings, invite family and export your book. No account? Explore the demo freely.</p>
       <div className="promptcard" style={{ textAlign: "left" }}>
+        <GoogleSignIn next={next} />
         {mode === "register" && <><label>Your name</label>
           <input value={name} onChange={e => setName(e.target.value)} placeholder="Sandeep" /></>}
         <label>Email</label>

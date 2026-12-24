@@ -54,6 +54,10 @@ export async function login(email: string, password: string) {
   const r = await post("/auth/login", { email, password });
   setToken(r.token); return r.user;
 }
+export async function googleLogin(credential: string) {
+  const r = await post("/auth/google", { credential });
+  setToken(r.token); return r.user;
+}
 export const logout = () => setToken(null);
 export const me = () => (isLoggedIn() ? tryFetch("/auth/me") : Promise.resolve(null));
 
@@ -126,3 +130,11 @@ export async function downloadExport(path: string, filename: string) {
   a.href = url; a.download = filename; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
+
+// ---- WhatsApp Q&A channel
+export const linkWhatsApp = (storyteller_id: string, phone: string) =>
+  post("/whatsapp/link", { storyteller_id, phone });
+export const whatsappStatus = (storytellerId: string) =>
+  apiJson(`/whatsapp/status?storyteller_id=${storytellerId}`);
+export const sendWhatsAppQuestion = (storyteller_id: string, phone?: string, prompt_id?: string) =>
+  post("/whatsapp/send-question", { storyteller_id, phone, prompt_id });

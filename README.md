@@ -130,6 +130,73 @@ import the repo in Vercel, set `NEXT_PUBLIC_API_URL` to your API URL, deploy.
 
 CI: `.github/workflows/ci.yml` runs backend pytest + frontend build on every push/PR.
 
+
+## Google Sign-In setup
+
+1. Go to [Google Cloud Console](https://console.cloud.google.com/apis/credentials) →
+   create/select a project → **APIs & Services → OAuth consent screen** (External,
+   app name "Yaadein", your email) → **Credentials → Create credentials → OAuth client ID**
+   → type **Web application**.
+2. Under **Authorized JavaScript origins** add:
+   `https://yaadein-orcin.vercel.app` and `http://localhost:3000`
+   (add any custom domain too). No redirect URI is needed — the frontend uses
+   Google Identity Services and posts the ID token to `POST /auth/google`.
+3. Copy the **Client ID** and set it in both places (same value):
+   - Backend (`yaadein-api` Vercel project): `GOOGLE_CLIENT_ID=<client id>`
+   - Frontend (`yaadein` Vercel project): `NEXT_PUBLIC_GOOGLE_CLIENT_ID=<client id>`
+4. Redeploy both. The "Continue with Google" button appears on `/login`
+   automatically (it is hidden while the env var is unset). The backend verifies
+   the ID token against Google's JWKS (`google-auth`), then creates the user or
+   links by Google `sub` / verified email, and returns the usual Yaadein JWT.
+   No client secret is needed for this flow.
+
+## WhatsApp sharing + Q&A channel
+
+**Sharing (no setup):** chapter, book and family-invite pages have
+"Share on WhatsApp" buttons (wa.me links with prefilled text) plus a native
+Web Share sheet fallback on mobile.
+
+**Q&A channel:** link a storyteller's number in **Settings → WhatsApp questions**,
+send them the next guided question, and their WhatsApp reply — text or voice
+note — becomes a book chapter automatically; Yaadein then replies with a
+confirmation and the next question. Endpoints: `POST /whatsapp/link`,
+`GET /whatsapp/status`, `POST /whatsapp/send-question`,
+`GET|POST /webhooks/whatsapp` (Meta), `POST /webhooks/whatsapp/twilio`.
+Default `WHATSAPP_PROVIDER=mock`: outbound messages are logged and a wa.me link
+is returned for manual sending — the full flow works with zero keys.
+
+### Meta WhatsApp Business Platform (Cloud API)
+1. Create an app at [developers.facebook.com](https://developers.facebook.com) →
+   add the **WhatsApp** product → link/create a WhatsApp Business Account and a
+   phone number (a free test number is provided for development).
+2. From **WhatsApp → API Setup** copy the **access token** (create a permanent
+   System User token for production) and the **Phone number ID**.
+3. **WhatsApp → Configuration → Webhook:** callback URL
+   `https://yaadein-api-nine.vercel.app/webhooks/whatsapp`, verify token = any
+   secret string you choose; subscribe to the **messages** field.
+4. Set env vars on the `yaadein-api` project and redeploy:
+   `WHATSAPP_PROVIDER=meta`, `META_WHATSAPP_TOKEN`, `META_WHATSAPP_PHONE_NUMBER_ID`,
+   `META_WHATSAPP_VERIFY_TOKEN` (same string as step 3),
+   `META_WHATSAPP_APP_SECRET` (App → Settings → Basic; enables webhook signature checks).
+5. **24-hour window / templates:** free-form text can only be sent within 24h of
+   the storyteller's last message. To start a conversation outside that window,
+   create an approved template (WhatsApp Manager → Message templates) with one
+   body variable `{{1}}` for the question, and set `META_WHATSAPP_TEMPLATE=<name>`;
+   `send-question` then uses the template. Replies and follow-up questions inside
+   the window stay free-form.
+
+### Twilio WhatsApp (alternative)
+1. In the [Twilio Console](https://console.twilio.com) enable WhatsApp
+   (sandbox for testing: join code + `whatsapp:+14155238886`; production needs an
+   approved sender).
+2. Messaging → Settings → WhatsApp sandbox / sender: set the inbound webhook to
+   `POST https://yaadein-api-nine.vercel.app/webhooks/whatsapp/twilio`.
+3. Set env vars and redeploy: `WHATSAPP_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`,
+   `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM=whatsapp:+<your sender>`.
+   Inbound signature verification (`X-Twilio-Signature`) is enforced when the
+   auth token is set. Same 24-hour window rule; use Twilio Content templates
+   outside it.
+
 ## Roadmap — status
 - ✅ Mobile app (React Native/Expo) reusing this API — `apps/mobile` (Home/Journey/Record/Book; see its README). Push notifications for the weekly question: next.
 - ✅ Weekly prompt delivery by email/WhatsApp ("one question every Sunday, Papa") — settings UI, `POST /weekly-prompts/run` for a scheduler, or `python -m app.weekly_job`. Email via SMTP env vars (mock-logged without them); WhatsApp via wa.me deep link.
@@ -138,6 +205,8 @@ CI: `.github/workflows/ci.yml` runs backend pytest + frontend build on every pus
 - ✅ Audiobook export — `GET /books/{id}/audiobook?format=mp3` (ffmpeg concat) or `format=zip` (per-chapter audio + M3U playlist). Mock silence until a consented voice profile is enrolled. M4B chapters: next.
 - ✅ More languages: Tamil, Telugu, Bengali, Marathi translations for the 9 core journey questions (one per life stage) + language selector; Sarvam voices already in the provider registry. Remaining 36 questions fall back to English/Hindi.
 - ✅ Adaptive interviewer: after a recording becomes a chapter, the LLM follow-up question is shown and can be answered by voice (web + mobile).
+- ✅ Google Sign-In (`POST /auth/google`, ID-token verification, create/link user; GIS button on `/login`, hidden until `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is set — see setup above).
+- ✅ WhatsApp sharing (wa.me + Web Share) on chapter/book/family pages, and a WhatsApp Q&A channel: send guided questions, text/voice-note answers become chapters via Meta Cloud API or Twilio webhooks (mock provider by default — see setup above).
 - ✅ Frontend auth wired to the API (register/login, token storage, demo fallback when logged out or backend unreachable); recording upload → transcribe → chapter flow live when logged in.
 
 ### Next

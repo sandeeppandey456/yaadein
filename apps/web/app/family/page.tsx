@@ -3,6 +3,8 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth";
+import ShareButtons from "@/components/ShareButtons";
+import { inviteShareText } from "@/lib/share";
 import { ensureStoryteller, ensureBook, inviteFamily, getMembers, acceptInvite,
          invitePreview, getFamilyQuestions, askFamilyQuestion } from "@/lib/api";
 
@@ -75,7 +77,8 @@ function FamilyInner() {
         </select>
         <button className="btn" disabled={!book || !email} onClick={invite}>Create invite link</button>
         {inviteUrl && <p style={{ wordBreak: "break-all" }}><a href={inviteUrl} style={{ color: "var(--accent)" }}>{inviteUrl}</a>{" "}
-          <button className="btn secondary" onClick={() => navigator.clipboard?.writeText(inviteUrl)}>Copy</button></p>}
+          <button className="btn secondary" onClick={() => navigator.clipboard?.writeText(inviteUrl)}>Copy</button>{" "}
+          <ShareButtons text={inviteShareText(inviteUrl, book?.title)} label="Send invite on WhatsApp" /></p>}
         <h3 style={{ fontWeight: "normal", marginTop: 30 }}>Members</h3>
         {members.map((m, i) => <p key={i}>{m.name || m.email} — {m.role} ({m.status})</p>)}
       </div>

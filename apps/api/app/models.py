@@ -11,7 +11,8 @@ class User(Base):
     __tablename__ = "users"
     id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
     email: Mapped[str] = mapped_column(String, unique=True, index=True)
-    password_hash: Mapped[str] = mapped_column(String)
+    password_hash: Mapped[str] = mapped_column(String, default="")  # empty for Google-only users
+    google_sub: Mapped[str | None] = mapped_column(String, unique=True, nullable=True, index=True)
     name: Mapped[str] = mapped_column(String, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
@@ -23,6 +24,7 @@ class Storyteller(Base):
     relation: Mapped[str] = mapped_column(String, default="self")  # self|mother|father|grandparent...
     birth_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
     language: Mapped[str] = mapped_column(String, default="en")  # en|hi|hinglish|...
+    whatsapp_phone: Mapped[str] = mapped_column(String, default="")  # digits with country code, e.g. 919876543210
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 class Prompt(Base):
@@ -160,4 +162,31 @@ class WeeklyPromptDelivery(Base):
     channel: Mapped[str] = mapped_column(String)
     status: Mapped[str] = mapped_column(String)  # sent|mock_logged|link_generated|failed
     detail: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class WhatsAppSession(Base):
+    """Maps a WhatsApp phone number to the storyteller + prompt awaiting an answer."""
+    __tablename__ = "whatsapp_sessions"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    phone: Mapped[str] = mapped_column(String, unique=True, index=True)  # digits with country code
+    storyteller_id: Mapped[str] = mapped_column(ForeignKey("storytellers.id"), index=True)
+    prompt_id: Mapped[str | None] = mapped_column(ForeignKey("prompts.id"), nullable=True)
+    status: Mapped[str] = mapped_column(String, default="awaiting_answer")  # awaiting_answer|answered|idle
+    last_question_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_answer_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+class WhatsAppMessage(Base):
+    """Audit log of WhatsApp Q&A traffic (inbound answers + outbound questions/replies)."""
+    __tablename__ = "whatsapp_messages"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    phone: Mapped[str] = mapped_column(String, index=True)
+    storyteller_id: Mapped[str | None] = mapped_column(ForeignKey("storytellers.id"), nullable=True)
+    direction: Mapped[str] = mapped_column(String)  # inbound|outbound
+    kind: Mapped[str] = mapped_column(String, default="text")  # text|audio|question|reply
+    body: Mapped[str] = mapped_column(Text, default="")
+    provider: Mapped[str] = mapped_column(String, default="mock")
+    status: Mapped[str] = mapped_column(String, default="")  # sent|mock_logged|received|failed
+    chapter_id: Mapped[str | None] = mapped_column(ForeignKey("chapters.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

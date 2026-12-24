@@ -18,6 +18,19 @@ class Settings:
     smtp_password: str = os.getenv("SMTP_PASSWORD", "")
     smtp_from: str = os.getenv("SMTP_FROM", "Yaadein <yaadein@localhost>")
     smtp_use_tls: bool = os.getenv("SMTP_USE_TLS", "true").lower() != "false"
+    # Google Sign-In (OAuth web client ID; empty disables /auth/google)
+    google_client_id: str = os.getenv("GOOGLE_CLIENT_ID", "")
+    # WhatsApp Q&A channel: provider meta|twilio|mock (default mock = log + wa.me link)
+    whatsapp_provider: str = os.getenv("WHATSAPP_PROVIDER", "mock").lower()
+    meta_whatsapp_token: str = os.getenv("META_WHATSAPP_TOKEN", "")
+    meta_whatsapp_phone_number_id: str = os.getenv("META_WHATSAPP_PHONE_NUMBER_ID", "")
+    meta_whatsapp_verify_token: str = os.getenv("META_WHATSAPP_VERIFY_TOKEN", "")
+    meta_whatsapp_app_secret: str = os.getenv("META_WHATSAPP_APP_SECRET", "")
+    meta_whatsapp_template: str = os.getenv("META_WHATSAPP_TEMPLATE", "")  # approved template for outside 24h window
+    meta_graph_version: str = os.getenv("META_GRAPH_VERSION", "v21.0")
+    twilio_account_sid: str = os.getenv("TWILIO_ACCOUNT_SID", "")
+    twilio_auth_token: str = os.getenv("TWILIO_AUTH_TOKEN", "")
+    twilio_whatsapp_from: str = os.getenv("TWILIO_WHATSAPP_FROM", "")  # e.g. whatsapp:+14155238886
 
 settings = Settings()
 # Normalise Neon/Supabase URLs for SQLAlchemy + psycopg3
