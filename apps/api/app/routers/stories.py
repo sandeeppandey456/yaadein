@@ -13,9 +13,47 @@ def own_storyteller(db, user, sid):
     if not st or st.owner_id != user.id: raise HTTPException(404, "Storyteller not found")
     return st
 
-def chapter_dict(c): return {"id": c.id, "storyteller_id": c.storyteller_id, "stage": c.stage,
+def chapter_dict(c, db=None): 
+    d = {"id": c.id, "storyteller_id": c.storyteller_id, "stage": c.stage,
     "title": c.title, "body_markdown": c.body_markdown, "summary": c.summary,
-    "status": c.status, "sort_order": c.sort_order, "has_audio": bool(c.audio_key)}
+    "status": c.status, "sort_order": c.sort_order, "has_audio": bool(c.audio_key),
+    "source_text": c.source_text or "",
+    "updated_at": c.updated_at.isoformat() if c.updated_at else None}
+    if db is not None:
+        d["version"] = db.query(models.ChapterVersion).filter_by(chapter_id=c.id).count()
+    return d
+
+def _snapshot(db, c, instruction=""):
+    n = db.query(models.ChapterVersion).filter_by(chapter_id=c.id).count()
+    v = models.ChapterVersion(chapter_id=c.id, version=n + 1, title=c.title, summary=c.summary,
+                              body_markdown=c.body_markdown, source_text=c.source_text or "",
+                              instruction=instruction or "")
+    db.add(v); db.commit(); db.refresh(v)
+    return v
+
+def _ensure_baseline(db, c):
+    if db.query(models.ChapterVersion).filter_by(chapter_id=c.id).count() == 0:
+        _snapshot(db, c, "Original chapter")
+
+def _regenerate(db, c, st, user, source_text, instruction):
+    _ensure_baseline(db, c)
+    prompt = db.get(models.Prompt, c.prompt_id) if c.prompt_id else None
+    from .providers import prefs_for
+    pref = prefs_for(db, user) if user else None
+    written = chapter_writer.update_chapter(
+        {"title": c.title, "summary": c.summary, "body_markdown": c.body_markdown},
+        source_text, instruction or "", prompt.question_en if prompt else "", st.display_name,
+        provider=pref.llm_provider if pref else None,
+        model=(pref.llm_model or None) if pref else None)
+    c.title = written.get("title") or c.title
+    c.summary = written.get("summary", c.summary)
+    c.body_markdown = written.get("body_markdown") or c.body_markdown
+    if source_text:
+        c.source_text = source_text
+    c.audio_key = None  # narration no longer matches the text
+    db.commit(); db.refresh(c)
+    _snapshot(db, c, instruction or "Updated answer")
+    return c
 
 @router.post("/storytellers")
 def create_storyteller(body: schemas.StorytellerIn, db: Session = Depends(get_db), user=Depends(current_user)):
@@ -64,8 +102,9 @@ def _make_chapter(db, st, transcript_text, prompt_id, stage, recording_id=None, 
     ch = models.Chapter(storyteller_id=st.id, recording_id=recording_id, prompt_id=prompt_id,
                         stage=prompt.stage if prompt else stage, title=written["title"],
                         body_markdown=written["body_markdown"], summary=written.get("summary", ""),
-                        sort_order=count)
+                        source_text=transcript_text, sort_order=count)
     db.add(ch); db.commit(); db.refresh(ch)
+    _snapshot(db, ch, "Original chapter")
     return ch
 
 @router.post("/chapters/from-recording/{recording_id}")
@@ -80,17 +119,17 @@ def chapter_from_recording(recording_id: str, db: Session = Depends(get_db), use
         sess = db.get(models.PromptSession, rec.prompt_session_id)
         if sess:
             prompt_id = sess.prompt_id; sess.status = "chapter_created"; db.commit()
-    return chapter_dict(_make_chapter(db, st, t.text, prompt_id, "life", rec.id, user=user))
+    return chapter_dict(_make_chapter(db, st, t.text, prompt_id, "life", rec.id, user=user), db)
 
 @router.post("/chapters/from-transcript")
 def chapter_from_transcript(body: schemas.ChapterFromTranscriptIn, db: Session = Depends(get_db), user=Depends(current_user)):
     st = own_storyteller(db, user, body.storyteller_id)
-    return chapter_dict(_make_chapter(db, st, body.transcript, body.prompt_id, body.stage, user=user))
+    return chapter_dict(_make_chapter(db, st, body.transcript, body.prompt_id, body.stage, user=user), db)
 
 @router.get("/chapters")
 def list_chapters(storyteller_id: str, db: Session = Depends(get_db), user=Depends(current_user)):
     own_storyteller(db, user, storyteller_id)
-    return [chapter_dict(c) for c in db.query(models.Chapter)
+    return [chapter_dict(c, db) for c in db.query(models.Chapter)
             .filter_by(storyteller_id=storyteller_id).order_by(models.Chapter.sort_order)]
 
 @router.get("/chapters/{chapter_id}")
@@ -98,22 +137,89 @@ def get_chapter(chapter_id: str, db: Session = Depends(get_db), user=Depends(cur
     c = db.get(models.Chapter, chapter_id)
     if not c: raise HTTPException(404, "Chapter not found")
     own_storyteller(db, user, c.storyteller_id)
-    return chapter_dict(c)
+    return chapter_dict(c, db)
 
 @router.patch("/chapters/{chapter_id}")
 def update_chapter(chapter_id: str, body: schemas.ChapterUpdateIn, db: Session = Depends(get_db), user=Depends(current_user)):
+    """Owner-only. With edited_answer and/or instruction, the LLM regenerates
+    title/summary/body; plain title/body/status edits apply directly.
+    Every change is versioned and invalidates cached narration."""
+    c = db.get(models.Chapter, chapter_id)
+    if not c: raise HTTPException(404, "Chapter not found")
+    st = own_storyteller(db, user, c.storyteller_id)
+    if body.edited_answer is not None or body.instruction:
+        source = body.edited_answer if body.edited_answer is not None else (c.source_text or "")
+        _regenerate(db, c, st, user, source, body.instruction or "")
+    direct = {k: v for k, v in body.model_dump(exclude_none=True).items()
+              if k in ("title", "body_markdown", "status")}
+    if direct:
+        _ensure_baseline(db, c)
+        for k, v in direct.items(): setattr(c, k, v)
+        if "body_markdown" in direct or "title" in direct:
+            c.audio_key = None
+        db.commit(); db.refresh(c)
+        _snapshot(db, c, "Manual edit")
+    return chapter_dict(c, db)
+
+@router.post("/chapters/{chapter_id}/answers")
+def append_answer(chapter_id: str, body: schemas.ChapterAnswerIn, db: Session = Depends(get_db), user=Depends(current_user)):
+    """Append a new written/recorded answer; LLM merges it into the chapter."""
+    c = db.get(models.Chapter, chapter_id)
+    if not c: raise HTTPException(404, "Chapter not found")
+    st = own_storyteller(db, user, c.storyteller_id)
+    new_text = (body.text or "").strip()
+    if body.recording_id:
+        rec = db.get(models.Recording, body.recording_id)
+        if not rec or rec.storyteller_id != st.id: raise HTTPException(404, "Recording not found")
+        t = db.query(models.Transcript).filter_by(recording_id=rec.id).order_by(models.Transcript.created_at.desc()).first()
+        if not t:
+            from .providers import prefs_for
+            pref = prefs_for(db, user)
+            result = transcription.transcribe(storage.get(rec.storage_key), rec.storage_key,
+                                              provider=pref.transcription_provider if pref else None)
+            t = models.Transcript(recording_id=rec.id, text=result["text"],
+                                  language=result["language"], provider=result["provider"])
+            db.add(t); db.commit()
+        new_text = (new_text + "\n\n" + t.text).strip() if new_text else t.text
+    if not new_text: raise HTTPException(400, "Provide text or a recording_id")
+    merged = ((c.source_text or "").strip() + "\n\n" + new_text).strip()
+    _regenerate(db, c, st, user, merged,
+                body.instruction or "Weave this additional answer into the chapter.")
+    return chapter_dict(c, db)
+
+@router.get("/chapters/{chapter_id}/versions")
+def chapter_versions(chapter_id: str, db: Session = Depends(get_db), user=Depends(current_user)):
     c = db.get(models.Chapter, chapter_id)
     if not c: raise HTTPException(404, "Chapter not found")
     own_storyteller(db, user, c.storyteller_id)
-    for k, v in body.model_dump(exclude_none=True).items(): setattr(c, k, v)
+    _ensure_baseline(db, c)
+    return [{"version": v.version, "title": v.title, "summary": v.summary,
+             "body_markdown": v.body_markdown, "source_text": v.source_text,
+             "instruction": v.instruction,
+             "created_at": v.created_at.isoformat() if v.created_at else None}
+            for v in db.query(models.ChapterVersion).filter_by(chapter_id=c.id)
+                       .order_by(models.ChapterVersion.version.desc())]
+
+@router.post("/chapters/{chapter_id}/versions/{version}/restore")
+def restore_version(chapter_id: str, version: int, db: Session = Depends(get_db), user=Depends(current_user)):
+    c = db.get(models.Chapter, chapter_id)
+    if not c: raise HTTPException(404, "Chapter not found")
+    own_storyteller(db, user, c.storyteller_id)
+    v = db.query(models.ChapterVersion).filter_by(chapter_id=c.id, version=version).first()
+    if not v: raise HTTPException(404, "Version not found")
+    _ensure_baseline(db, c)
+    c.title, c.summary, c.body_markdown, c.source_text = v.title, v.summary, v.body_markdown, v.source_text
+    c.audio_key = None
     db.commit(); db.refresh(c)
-    return chapter_dict(c)
+    _snapshot(db, c, f"Restored version {version}")
+    return chapter_dict(c, db)
 
 @router.delete("/chapters/{chapter_id}")
 def delete_chapter(chapter_id: str, db: Session = Depends(get_db), user=Depends(current_user)):
     c = db.get(models.Chapter, chapter_id)
     if not c: raise HTTPException(404, "Chapter not found")
     own_storyteller(db, user, c.storyteller_id)
+    db.query(models.ChapterVersion).filter_by(chapter_id=c.id).delete()
     db.delete(c); db.commit()
     return {"deleted": True}
 

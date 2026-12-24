@@ -62,3 +62,42 @@ def generate_followups(transcript, prompt_question, provider=None, model=None):
         pass
     return {"follow_ups": ["What happened next?", "Who else was there, and what did they say?",
                            "Why does this memory still stay with you?"], "provider": "mock", "model": "mock"}
+
+UPDATE_SYSTEM = ("You are a memoir editor updating an existing book chapter. Preserve the storyteller's voice, "
+          "facts, names and emotional truth; keep what still fits, weave in the revised/new material, "
+          "follow the editor instruction, do not invent events. "
+          'Return JSON only: {"title": ..., "summary": one line, "body_markdown": ...}')
+
+def _mock_update(current, source_text, instruction):
+    instr = (instruction or "").lower()
+    if source_text and source_text.strip():
+        written = _mock(source_text, "")
+        title = current.get("title") or written["title"]
+        # Keep existing title unless the material clearly changed the story's centre.
+        return {**written, "title": title}
+    body = current.get("body_markdown", "")
+    paras = [p for p in body.split("\n\n") if p.strip()]
+    if any(w in instr for w in ("short", "brief", "trim", "condense")) and len(paras) > 1:
+        paras = paras[:max(1, len(paras) // 2)]
+    elif any(w in instr for w in ("long", "expand", "detail")):
+        paras = paras + ["And that is how it stayed in the memory — clear as the day it happened."]
+    new_body = "\n\n".join(paras)
+    return {"title": current.get("title", "A Memory Worth Keeping"),
+            "summary": (paras[0][:140] if paras else current.get("summary", "")),
+            "body_markdown": new_body, "provider": "mock", "model": "mock"}
+
+def update_chapter(current, source_text, instruction="", prompt_question="",
+                   storyteller_name="", provider=None, model=None):
+    """Regenerate a chapter from revised/appended source material + instruction."""
+    user = (f"Storyteller: {storyteller_name}\nGuided question: {prompt_question}\n"
+            f"Editor instruction: {instruction or 'Update the chapter to match the revised answer.'}\n\n"
+            f"Current chapter title: {current.get('title','')}\nCurrent chapter:\n{current.get('body_markdown','')}\n\n"
+            f"Revised / additional answer:\n{source_text or '(no new answer — apply the instruction to the current chapter)'}")
+    try:
+        text, pid, mdl = _llm_chat(UPDATE_SYSTEM, user, provider, model)
+        if text:
+            d = json.loads(re.search(r"\{.*\}", text, re.S).group(0))
+            return {**d, "provider": pid, "model": mdl}
+    except Exception:
+        pass
+    return _mock_update(current, source_text, instruction)

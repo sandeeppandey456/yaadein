@@ -12,6 +12,12 @@ class ChapterFromTranscriptIn(BaseModel):
     storyteller_id: str; transcript: str; prompt_id: str | None = None; stage: str = "life"
 class ChapterUpdateIn(BaseModel):
     title: str | None = None; body_markdown: str | None = None; status: str | None = None
+    edited_answer: str | None = None  # revised answer/transcript -> LLM regenerates chapter
+    instruction: str | None = None    # e.g. "add this detail", "make it shorter"
+class ChapterAnswerIn(BaseModel):
+    text: str | None = None           # additional written answer to merge in
+    recording_id: str | None = None   # or a recording to transcribe and merge
+    instruction: str | None = None
 class VoiceEnrolIn(BaseModel):
     storyteller_id: str
     consent_given: bool

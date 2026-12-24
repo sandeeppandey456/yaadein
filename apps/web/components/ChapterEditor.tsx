@@ -1,0 +1,146 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import ListenButton from "@/components/ListenButton";
+import Comments from "@/components/Comments";
+import ShareButtons from "@/components/ShareButtons";
+import { chapterShareText } from "@/lib/share";
+import { DEMO_CHAPTERS, STAGES } from "@/lib/demo";
+import {
+  isLoggedIn, getChapter, updateChapter, appendChapterAnswer,
+  getChapterVersions, restoreChapterVersion,
+} from "@/lib/api";
+
+type Chapter = {
+  id: string; title: string; summary?: string; stage?: string;
+  body_markdown?: string; body?: string[]; source_text?: string; version?: number;
+};
+type Version = { version: number; title: string; instruction?: string; created_at?: string };
+
+const paras = (c: Chapter) =>
+  c.body ?? String(c.body_markdown || "").split("\n\n").filter(Boolean);
+
+export default function ChapterEditor({ id }: { id: string }) {
+  const demo = DEMO_CHAPTERS.find(c => c.id === id) ?? DEMO_CHAPTERS[0];
+  const [chapter, setChapter] = useState<Chapter>(demo as Chapter);
+  const [live, setLive] = useState(false);
+  const [answer, setAnswer] = useState("");
+  const [instruction, setInstruction] = useState("");
+  const [extra, setExtra] = useState("");
+  const [versions, setVersions] = useState<Version[]>([]);
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
+
+  const loadVersions = async (cid: string) => {
+    try { setVersions(await getChapterVersions(cid)); } catch { /* owner-only */ }
+  };
+
+  useEffect(() => {
+    if (!isLoggedIn()) return;
+    getChapter(id)
+      .then(c => { setChapter(c); setLive(true); setAnswer(c.source_text || ""); loadVersions(c.id); })
+      .catch(() => setMsg("Showing the demo chapter — log in with the account that owns this story to edit it."));
+  }, [id]);
+
+  const run = async (label: string, fn: () => Promise<Chapter>, done: string) => {
+    setBusy(label); setErr(""); setMsg("");
+    try {
+      const c = await fn();
+      setChapter(c); setAnswer(c.source_text || ""); setMsg(done);
+      await loadVersions(c.id);
+    } catch (e: any) {
+      setErr(e?.message || "Something went wrong — please try again.");
+    } finally { setBusy(""); }
+  };
+
+  const stage = STAGES.find(s => s.key === chapter.stage);
+  const idx = DEMO_CHAPTERS.findIndex(c => c.id === demo.id);
+  const next = DEMO_CHAPTERS[idx + 1];
+
+  return (
+    <main>
+      <article className="chapter">
+        <div className="stage-label">
+          {stage?.icon} {stage?.label}{live && chapter.version ? ` · Version ${chapter.version}` : ""}
+        </div>
+        <h1>{chapter.title}</h1>
+        <ListenButton title={chapter.title} body={paras(chapter)} />
+        {paras(chapter).map((p, i) => <p key={i}>{p}</p>)}
+      </article>
+
+      <div style={{ textAlign: "center", margin: "26px 0" }}>
+        <ShareButtons text={chapterShareText(chapter.title, chapter.summary || "")} title={chapter.title} />
+      </div>
+
+      <section className="card" style={{ maxWidth: 760, margin: "30px auto" }}>
+        <h3>✏️ Update this chapter</h3>
+        {!live ? (
+          <p>Chapters can be updated any time — edit the answer or add a detail and the
+            chapter is rewritten in the storyteller&apos;s voice.{" "}
+            <Link href="/login">Log in</Link> to edit your own chapters (this is a demo chapter).</p>
+        ) : (
+          <>
+            <label>Your answer (edit it, then regenerate)</label>
+            <textarea rows={6} value={answer} onChange={e => setAnswer(e.target.value)}
+              style={{ width: "100%", fontFamily: "inherit", fontSize: 16, padding: 12,
+                       border: "1px solid var(--line)", borderRadius: 10, margin: "6px 0 16px" }} />
+            <label>Instruction for the editor (optional)</label>
+            <input value={instruction} onChange={e => setInstruction(e.target.value)}
+              placeholder='e.g. "add this detail", "make it shorter", "warmer tone"' />
+            <button className="btn" disabled={Boolean(busy)}
+              onClick={() => run("save",
+                () => updateChapter(chapter.id, { edited_answer: answer, instruction: instruction || undefined }),
+                "Chapter updated — narration will regenerate when you listen.")}>
+              {busy === "save" ? "Rewriting chapter…" : "Save & regenerate chapter"}
+            </button>
+
+            <h3 style={{ marginTop: 30 }}>➕ Add more to this story</h3>
+            <textarea rows={4} value={extra} onChange={e => setExtra(e.target.value)}
+              placeholder="Remembered something else? Add it here and it will be woven into the chapter."
+              style={{ width: "100%", fontFamily: "inherit", fontSize: 16, padding: 12,
+                       border: "1px solid var(--line)", borderRadius: 10, margin: "6px 0 16px" }} />
+            <button className="btn secondary" disabled={Boolean(busy) || !extra.trim()}
+              onClick={() => run("add", async () => {
+                const c = await appendChapterAnswer(chapter.id, extra);
+                setExtra(""); return c;
+              }, "Added — the chapter now includes your new memory.")}>
+              {busy === "add" ? "Weaving it in…" : "Add to chapter"}
+            </button>
+
+            {versions.length > 0 && (
+              <>
+                <h3 style={{ marginTop: 30 }}>🕘 Version history</h3>
+                <ul style={{ lineHeight: 2, paddingLeft: 18 }}>
+                  {versions.map(v => (
+                    <li key={v.version}>
+                      Version {v.version} — {v.title}
+                      {v.instruction ? ` (${v.instruction})` : ""}
+                      {v.version !== chapter.version && (
+                        <>{" "}<button className="btn secondary" style={{ padding: "4px 14px", fontSize: 14 }}
+                          disabled={Boolean(busy)}
+                          onClick={() => run(`restore-${v.version}`,
+                            () => restoreChapterVersion(chapter.id, v.version),
+                            `Restored version ${v.version}.`)}>
+                          {busy === `restore-${v.version}` ? "Restoring…" : "Restore"}
+                        </button></>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </>
+        )}
+        {msg && <p style={{ color: "var(--accent)", marginTop: 14 }}>{msg}</p>}
+        {err && <p style={{ color: "#a11", marginTop: 14 }}>{err}</p>}
+      </section>
+
+      <Comments chapterId={chapter.id} />
+      <div style={{ textAlign: "center" }}>
+        <Link href="/book" className="btn secondary">← All chapters</Link>{" "}
+        {next && <Link href={`/chapter/${next.id}`} className="btn">Next: {next.title} →</Link>}
+      </div>
+    </main>
+  );
+}

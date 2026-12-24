@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { getStorytellers, getChapters, isLoggedIn } from "@/lib/api";
 import { DEMO_CHAPTERS, STAGES } from "@/lib/demo";
 import ListenButton from "./ListenButton";
 
@@ -7,9 +8,9 @@ import ListenButton from "./ListenButton";
  *  (single page on mobile), page-turn animation, running headers, page numbers. */
 type Page = { kind: "cover" | "toc" | "title" | "body"; chapterIdx?: number; paras?: string[] };
 
-function buildPages(): Page[] {
+function buildPages(chapters: any[]): Page[] {
   const pages: Page[] = [{ kind: "cover" }, { kind: "toc" }];
-  DEMO_CHAPTERS.forEach((c, i) => {
+  chapters.forEach((c, i) => {
     pages.push({ kind: "title", chapterIdx: i });
     // ~2 paragraphs per page keeps the spread airy like a real memoir
     for (let j = 0; j < c.body.length; j += 2)
@@ -19,7 +20,18 @@ function buildPages(): Page[] {
 }
 
 export default function BookSpread() {
-  const pages = useMemo(buildPages, []);
+  const [chapters, setChapters] = useState<any[]>(DEMO_CHAPTERS);
+  useEffect(() => {
+    if (!isLoggedIn()) return;
+    getStorytellers()
+      .then(async sts => {
+        if (!sts?.length) return;
+        const rows = await getChapters(sts[0].id);
+        if (rows?.length && rows[0].storyteller_id) setChapters(rows);
+      })
+      .catch(() => {});
+  }, []);
+  const pages = useMemo(() => buildPages(chapters), [chapters]);
   const [spread, setSpread] = useState(0); // index of left page
   const [flipping, setFlipping] = useState(false);
   const maxSpread = pages.length - (pages.length % 2 === 0 ? 2 : 1);
@@ -44,13 +56,13 @@ export default function BookSpread() {
       <div className={`bookpage ${side}`}>
         <div className="running">Contents</div>
         <h2 className="toc-title">Contents</h2>
-        {DEMO_CHAPTERS.map((c, i) => (
+        {chapters.map((c, i) => (
           <button key={c.id} className="toc-row" onClick={() => setSpread(2 + i * 3 - ((2 + i * 3) % 2))}>
             <span>{c.title}</span><span className="dots" /><span>{i * 3 + 1}</span>
           </button>))}
         <div className="pageno">{pageNo}</div>
       </div>);
-    const c = DEMO_CHAPTERS[page.chapterIdx!];
+    const c = chapters[page.chapterIdx!];
     const stage = STAGES.find(s => s.key === c.stage);
     if (page.kind === "title") return (
       <div className={`bookpage ${side} titlepage`}>

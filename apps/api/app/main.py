@@ -13,7 +13,8 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins.split(","
 def _ensure_columns():
     """Lightweight additive migration for existing DBs (new columns only)."""
     from sqlalchemy import inspect, text
-    wanted = {"prompts": {"translations": "JSON DEFAULT '{}'"},
+    wanted = {"chapters": {"source_text": "TEXT DEFAULT ''"},
+              "prompts": {"translations": "JSON DEFAULT '{}'"},
               "users": {"google_sub": "VARCHAR"},
               "storytellers": {"whatsapp_phone": "VARCHAR DEFAULT ''"},
               "shares": {"status": "VARCHAR DEFAULT 'invited'",

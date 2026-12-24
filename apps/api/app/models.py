@@ -78,6 +78,7 @@ class Chapter(Base):
     status: Mapped[str] = mapped_column(String, default="draft")  # draft|published
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     audio_key: Mapped[str | None] = mapped_column(String, nullable=True)  # synthesised narration
+    source_text: Mapped[str] = mapped_column(Text, default="")  # latest answer/transcript behind the chapter
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
 
@@ -189,4 +190,17 @@ class WhatsAppMessage(Base):
     provider: Mapped[str] = mapped_column(String, default="mock")
     status: Mapped[str] = mapped_column(String, default="")  # sent|mock_logged|received|failed
     chapter_id: Mapped[str | None] = mapped_column(ForeignKey("chapters.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class ChapterVersion(Base):
+    """Snapshot of a chapter at each edit, so any update can be undone."""
+    __tablename__ = "chapter_versions"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    chapter_id: Mapped[str] = mapped_column(ForeignKey("chapters.id"), index=True)
+    version: Mapped[int] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(String)
+    summary: Mapped[str] = mapped_column(Text, default="")
+    body_markdown: Mapped[str] = mapped_column(Text)
+    source_text: Mapped[str] = mapped_column(Text, default="")
+    instruction: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

@@ -138,3 +138,13 @@ export const whatsappStatus = (storytellerId: string) =>
   apiJson(`/whatsapp/status?storyteller_id=${storytellerId}`);
 export const sendWhatsAppQuestion = (storyteller_id: string, phone?: string, prompt_id?: string) =>
   post("/whatsapp/send-question", { storyteller_id, phone, prompt_id });
+
+// ---- editable chapters
+export const getChapter = (id: string) => apiJson(`/chapters/${id}`);
+export const updateChapter = (id: string, body: { edited_answer?: string; instruction?: string; title?: string; body_markdown?: string; status?: string }) =>
+  apiJson(`/chapters/${id}`, { method: "PATCH", body: JSON.stringify(body) }, 120000);
+export const appendChapterAnswer = (id: string, text: string, instruction?: string) =>
+  apiJson(`/chapters/${id}/answers`, { method: "POST", body: JSON.stringify({ text, instruction }) }, 120000);
+export const getChapterVersions = (id: string) => apiJson(`/chapters/${id}/versions`);
+export const restoreChapterVersion = (id: string, version: number) =>
+  post(`/chapters/${id}/versions/${version}/restore`);
