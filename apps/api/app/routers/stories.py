@@ -13,14 +13,23 @@ def own_storyteller(db, user, sid):
     if not st or st.owner_id != user.id: raise HTTPException(404, "Storyteller not found")
     return st
 
-def chapter_dict(c, db=None): 
+def chapter_dict(c, db=None):
     d = {"id": c.id, "storyteller_id": c.storyteller_id, "stage": c.stage,
     "title": c.title, "body_markdown": c.body_markdown, "summary": c.summary,
     "status": c.status, "sort_order": c.sort_order, "has_audio": bool(c.audio_key),
+    "prompt_id": c.prompt_id, "family_question_id": c.family_question_id,
+    "has_original_audio": bool(c.recording_id),
+    "audio_share_enabled": bool(c.audio_share_enabled),
     "source_text": c.source_text or "",
     "updated_at": c.updated_at.isoformat() if c.updated_at else None}
     if db is not None:
         d["version"] = db.query(models.ChapterVersion).filter_by(chapter_id=c.id).count()
+        d["photos"] = [{"id": ph.id, "caption": ph.caption}
+                       for ph in db.query(models.Photo).filter_by(chapter_id=c.id)
+                                     .order_by(models.Photo.created_at)]
+        d["reactions"] = {}
+        for r in db.query(models.ChapterReaction).filter_by(chapter_id=c.id):
+            d["reactions"][r.kind] = d["reactions"].get(r.kind, 0) + 1
     return d
 
 def _snapshot(db, c, instruction=""):
@@ -68,11 +77,20 @@ def list_storytellers(db: Session = Depends(get_db), user=Depends(current_user))
 
 @router.post("/recordings")
 async def upload_recording(storyteller_id: str = Form(...), prompt_session_id: str | None = Form(None),
+                           prompt_id: str | None = Form(None),
                            file: UploadFile = File(...), db: Session = Depends(get_db), user=Depends(current_user)):
     st = own_storyteller(db, user, storyteller_id)
+    if prompt_id and not db.get(models.Prompt, prompt_id):
+        prompt_id = None  # demo/unknown prompt ids must not break the upload
     data = await file.read()
-    key = storage.put(data, suffix=".webm")
+    if len(data) > 50 * 1024 * 1024:
+        raise HTTPException(413, "Recording too large (max 50 MB)")
+    suffix = {"audio/webm": ".webm", "audio/ogg": ".ogg", "audio/mp4": ".m4a",
+              "audio/mpeg": ".mp3", "audio/wav": ".wav"}.get(
+                  (file.content_type or "").split(";")[0].strip(), ".webm")
+    key = storage.put(data, suffix=suffix)
     rec = models.Recording(storyteller_id=st.id, prompt_session_id=prompt_session_id,
+                           prompt_id=prompt_id,
                            storage_key=key, mime_type=file.content_type or "audio/webm")
     db.add(rec); db.commit(); db.refresh(rec)
     return {"id": rec.id, "storage_key": key}
@@ -91,20 +109,33 @@ def transcribe_recording(recording_id: str, db: Session = Depends(get_db), user=
     db.add(t); db.commit(); db.refresh(t)
     return {"id": t.id, "text": t.text, "provider": t.provider}
 
-def _make_chapter(db, st, transcript_text, prompt_id, stage, recording_id=None, user=None):
+def _make_chapter(db, st, transcript_text, prompt_id, stage, recording_id=None, user=None, family_question_id=None, question_text=""):
     prompt = db.get(models.Prompt, prompt_id) if prompt_id else None
     from .providers import prefs_for
     pref = prefs_for(db, user) if user else None
-    written = chapter_writer.write_chapter(transcript_text, prompt.question_en if prompt else "", st.display_name,
+    written = chapter_writer.write_chapter(transcript_text, prompt.question_en if prompt else question_text, st.display_name,
         provider=pref.llm_provider if pref else None,
         model=(pref.llm_model or None) if pref else None)
     count = db.query(models.Chapter).filter_by(storyteller_id=st.id).count()
     ch = models.Chapter(storyteller_id=st.id, recording_id=recording_id, prompt_id=prompt_id,
+                        family_question_id=family_question_id,
                         stage=prompt.stage if prompt else stage, title=written["title"],
                         body_markdown=written["body_markdown"], summary=written.get("summary", ""),
                         source_text=transcript_text, sort_order=count)
     db.add(ch); db.commit(); db.refresh(ch)
     _snapshot(db, ch, "Original chapter")
+    if prompt_id:  # mark the guided question answered so it never repeats
+        sess = (db.query(models.PromptSession)
+                .filter_by(storyteller_id=st.id, prompt_id=prompt_id).first())
+        if sess:
+            sess.status = "chapter_created"
+        else:
+            db.add(models.PromptSession(storyteller_id=st.id, prompt_id=prompt_id,
+                                        status="chapter_created"))
+        db.commit()
+    if family_question_id:
+        from ..question_selection import mark_family_answered
+        mark_family_answered(db, family_question_id, ch.id)
     return ch
 
 @router.post("/chapters/from-recording/{recording_id}")
@@ -114,11 +145,11 @@ def chapter_from_recording(recording_id: str, db: Session = Depends(get_db), use
     st = own_storyteller(db, user, rec.storyteller_id)
     t = db.query(models.Transcript).filter_by(recording_id=rec.id).order_by(models.Transcript.created_at.desc()).first()
     if not t: raise HTTPException(400, "Transcribe the recording first")
-    prompt_id = None
+    prompt_id = rec.prompt_id
     if rec.prompt_session_id:
         sess = db.get(models.PromptSession, rec.prompt_session_id)
         if sess:
-            prompt_id = sess.prompt_id; sess.status = "chapter_created"; db.commit()
+            prompt_id = prompt_id or sess.prompt_id; sess.status = "chapter_created"; db.commit()
     return chapter_dict(_make_chapter(db, st, t.text, prompt_id, "life", rec.id, user=user), db)
 
 @router.post("/chapters/from-transcript")
@@ -134,10 +165,9 @@ def list_chapters(storyteller_id: str, db: Session = Depends(get_db), user=Depen
 
 @router.get("/chapters/{chapter_id}")
 def get_chapter(chapter_id: str, db: Session = Depends(get_db), user=Depends(current_user)):
-    c = db.get(models.Chapter, chapter_id)
-    if not c: raise HTTPException(404, "Chapter not found")
-    own_storyteller(db, user, c.storyteller_id)
-    return chapter_dict(c, db)
+    from .access import chapter_access
+    c, st, role = chapter_access(db, user, chapter_id)
+    return {**chapter_dict(c, db), "role": role}
 
 @router.patch("/chapters/{chapter_id}")
 def update_chapter(chapter_id: str, body: schemas.ChapterUpdateIn, db: Session = Depends(get_db), user=Depends(current_user)):

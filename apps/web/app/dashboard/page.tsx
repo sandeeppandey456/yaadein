@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { DEMO_CHAPTERS, STAGES } from "@/lib/demo";
+import Notifications from "@/components/Notifications";
 
 export default function Dashboard() {
   return (
     <main>
       <h2 className="section" style={{ textAlign: "left" }}>Namaste, Sandeep 🙏</h2>
       <p className="sub" style={{ textAlign: "left" }}>Papa's book is {Math.round(DEMO_CHAPTERS.length / 45 * 100)}% complete — {DEMO_CHAPTERS.length} of 45 guided stories told.</p>
+      <Notifications />
       <div className="grid">
         <div className="card"><div className="icon">🎙️</div><h3>Next question</h3>
           <p>"Tell me about your mother — not as a mother, but as a person."</p>

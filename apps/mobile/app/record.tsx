@@ -2,17 +2,19 @@ import { useRef, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { useLocalSearchParams, Link } from "expo-router";
 import { Audio } from "expo-av";
-import { ensureStoryteller, uploadRecording, transcribe, chapterFromRecording, followups } from "@/lib/api";
+import { ensureStoryteller, uploadRecording, transcribe, chapterFromRecording, appendChapterRecording, followups } from "@/lib/api";
 import { theme } from "@/lib/theme";
 
 /** Record -> upload -> transcribe -> chapter -> adaptive follow-up. */
 export default function Record() {
-  const params = useLocalSearchParams<{ prompt?: string }>();
+  const params = useLocalSearchParams<{ prompt?: string; prompt_id?: string }>();
   const [question, setQuestion] = useState(
     params.prompt || "Tell me about the house you grew up in. What did it smell like in the morning?");
   const [state, setState] = useState<"idle" | "recording" | "done" | "working" | "followup">("idle");
   const [uri, setUri] = useState<string | null>(null);
   const [note, setNote] = useState(""); const [followUp, setFollowUp] = useState("");
+  const [chapter, setChapter] = useState<any>(null);
+  const [answeringFollowUp, setAnsweringFollowUp] = useState(false);
   const recRef = useRef<Audio.Recording | null>(null);
 
   async function start() {
@@ -32,11 +34,20 @@ export default function Record() {
     setState("working"); setNote("Uploading your story…");
     try {
       const st = await ensureStoryteller();
-      const rec = await uploadRecording(st.id, uri);
+      const rec = await uploadRecording(st.id, uri, answeringFollowUp ? undefined : params.prompt_id);
       setNote("Listening and transcribing…");
       const tr = await transcribe(rec.id);
+      if (answeringFollowUp && chapter?.id) {
+        // Follow-up answers merge into the original chapter.
+        const merged = await appendChapterRecording(chapter.id, rec.id,
+          `This answers the follow-up question: “${question}”`);
+        setChapter(merged); setAnsweringFollowUp(false); setFollowUp("");
+        setNote(`✨ Added to your chapter: “${merged.title}”`);
+        setState("followup"); return;
+      }
       setNote("Writing your chapter…");
       const ch = await chapterFromRecording(rec.id);
+      setChapter(ch);
       setNote(`✨ Chapter created: “${ch.title}”`);
       try {
         const fu = await followups(tr.text, question);
@@ -72,7 +83,7 @@ export default function Record() {
             <Text style={styles.badge}>One more thing…</Text>
             <Text style={styles.q}>{followUp}</Text>
             <TouchableOpacity style={styles.btn}
-              onPress={() => { setQuestion(followUp); setFollowUp(""); setState("idle"); }}>
+              onPress={() => { setQuestion(followUp); setAnsweringFollowUp(true); setState("idle"); }}>
               <Text style={styles.btnText}>🎙️ Answer this too</Text></TouchableOpacity></> : null}
           <Link href="/book" asChild><TouchableOpacity style={[styles.btn, styles.btnSecondary]}>
             <Text style={[styles.btnText, { color: theme.accent }]}>Open my book →</Text></TouchableOpacity></Link></>}

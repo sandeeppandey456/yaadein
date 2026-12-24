@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { getStorytellers, getChapters, isLoggedIn } from "@/lib/api";
+import { getStorytellers, getChapters, isLoggedIn, photoObjectUrl } from "@/lib/api";
 import { DEMO_CHAPTERS, STAGES } from "@/lib/demo";
 import ListenButton from "./ListenButton";
 
@@ -21,13 +21,21 @@ function buildPages(chapters: any[]): Page[] {
 
 export default function BookSpread() {
   const [chapters, setChapters] = useState<any[]>(DEMO_CHAPTERS);
+  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!isLoggedIn()) return;
     getStorytellers()
       .then(async sts => {
         if (!sts?.length) return;
         const rows = await getChapters(sts[0].id);
-        if (rows?.length && rows[0].storyteller_id) setChapters(rows);
+        if (rows?.length && rows[0].storyteller_id) {
+          setChapters(rows);
+          rows.forEach((c: any) => {
+            const ph = c.photos?.[0];
+            if (ph) photoObjectUrl(ph.id)
+              .then(u => setPhotoUrls(prev => ({ ...prev, [c.id]: u }))).catch(() => {});
+          });
+        }
       })
       .catch(() => {});
   }, []);
@@ -71,6 +79,12 @@ export default function BookSpread() {
         <h2>{c.title}</h2>
         <div className="ornament">❦</div>
         <p className="epigraph">{c.summary}</p>
+        {photoUrls[c.id] && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photoUrls[c.id]} alt="Family photo"
+               style={{ maxWidth: "82%", maxHeight: 220, objectFit: "cover",
+                        borderRadius: 8, margin: "10px auto", display: "block",
+                        boxShadow: "0 4px 18px rgba(61,43,31,.25)" }} />)}
         <ListenButton title={c.title} body={c.body} />
         <div className="pageno">{pageNo}</div>
       </div>);

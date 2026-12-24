@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import ListenButton from "@/components/ListenButton";
 import Comments from "@/components/Comments";
+import ChapterExtras from "@/components/ChapterExtras";
 import ShareButtons from "@/components/ShareButtons";
 import { chapterShareText } from "@/lib/share";
 import { DEMO_CHAPTERS, STAGES } from "@/lib/demo";
@@ -136,6 +137,7 @@ export default function ChapterEditor({ id }: { id: string }) {
         {err && <p style={{ color: "#a11", marginTop: 14 }}>{err}</p>}
       </section>
 
+      {live && <ChapterExtras chapter={chapter} />}
       <Comments chapterId={chapter.id} />
       <div style={{ textAlign: "center" }}>
         <Link href="/book" className="btn secondary">← All chapters</Link>{" "}

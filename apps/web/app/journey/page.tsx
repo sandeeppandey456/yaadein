@@ -26,7 +26,7 @@ export default async function Journey({ searchParams }: { searchParams: Promise<
               {qs.map((p: any) => {
                 const q = promptQuestion(p, lang);
                 return (
-                  <Link key={p.id} href={`/record?prompt=${encodeURIComponent(q)}&hi=${encodeURIComponent(p.question_hi || "")}`} className="card">
+                  <Link key={p.id} href={`/record?prompt=${encodeURIComponent(q)}&hi=${encodeURIComponent(p.question_hi || "")}&prompt_id=${encodeURIComponent(p.id)}`} className="card">
                     <p style={{ color: "var(--ink)", fontSize: 18 }}>{q}</p>
                     {lang !== "en" && <p style={{ marginTop: 8 }}>{p.question_en}</p>}
                   </Link>

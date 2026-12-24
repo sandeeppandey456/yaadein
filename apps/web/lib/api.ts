@@ -69,11 +69,29 @@ export async function ensureStoryteller(name = "Papa", language = "en") {
   const list = await getStorytellers();
   return list[0] ?? createStoryteller(name, language, "father");
 }
-export async function uploadRecording(storytellerId: string, blob: Blob) {
+export async function uploadRecording(storytellerId: string, blob: Blob, promptId?: string) {
   const form = new FormData();
   form.append("storyteller_id", storytellerId);
-  form.append("file", blob, "story.webm");
+  if (promptId) form.append("prompt_id", promptId);
+  form.append("file", blob, blob.type.includes("mp4") ? "story.m4a" : "story.webm");
   return apiJson("/recordings", { method: "POST", body: form }, 120000);
+}
+/** Upload any recordings saved while logged out; returns chapters created. */
+export async function flushPendingRecordings() {
+  if (!isLoggedIn()) return [];
+  const { listPending, deletePending } = await import("./pending");
+  const pending = await listPending();
+  const chapters: any[] = [];
+  for (const rec of pending) {
+    try {
+      const st = await ensureStoryteller();
+      const up = await uploadRecording(st.id, rec.blob, rec.promptId);
+      await transcribe(up.id);
+      chapters.push(await chapterFromRecording(up.id));
+      await deletePending(rec.id);
+    } catch { /* keep it pending; try again next login */ }
+  }
+  return chapters;
 }
 export const transcribe = (recordingId: string) => post(`/recordings/${recordingId}/transcribe`);
 export const chapterFromRecording = (recordingId: string) => post(`/chapters/from-recording/${recordingId}`);
@@ -145,6 +163,63 @@ export const updateChapter = (id: string, body: { edited_answer?: string; instru
   apiJson(`/chapters/${id}`, { method: "PATCH", body: JSON.stringify(body) }, 120000);
 export const appendChapterAnswer = (id: string, text: string, instruction?: string) =>
   apiJson(`/chapters/${id}/answers`, { method: "POST", body: JSON.stringify({ text, instruction }) }, 120000);
+export const appendChapterRecording = (id: string, recordingId: string, instruction?: string) =>
+  apiJson(`/chapters/${id}/answers`, { method: "POST", body: JSON.stringify({ recording_id: recordingId, instruction }) }, 180000);
 export const getChapterVersions = (id: string) => apiJson(`/chapters/${id}/versions`);
 export const restoreChapterVersion = (id: string, version: number) =>
   post(`/chapters/${id}/versions/${version}/restore`);
+
+// ---- recording links (no-login), photos, original audio, cards, reactions
+export const createRecordingLink = (body: { storyteller_id: string; prompt_id?: string; family_question_id?: string; photo_id?: string }) =>
+  post("/recording-links", body);
+export const listRecordingLinks = (storytellerId: string) =>
+  apiJson(`/recording-links?storyteller_id=${storytellerId}`);
+export const revokeRecordingLink = (id: string) =>
+  apiJson(`/recording-links/${id}`, { method: "DELETE" });
+export const publicLinkInfo = (token: string) =>
+  fetch(`${BASE}/public/recording-links/${encodeURIComponent(token)}`).then(async r => {
+    if (!r.ok) throw new ApiError(r.status, (await r.json().catch(() => ({}))).detail || "Link not valid");
+    return r.json();
+  });
+export async function publicLinkRecord(token: string, blob: Blob) {
+  const form = new FormData();
+  form.append("file", blob, blob.type.includes("mp4") ? "story.m4a" : "story.webm");
+  const r = await fetch(`${BASE}/public/recording-links/${encodeURIComponent(token)}/recordings`,
+    { method: "POST", body: form, signal: AbortSignal.timeout(180000) });
+  if (!r.ok) throw new ApiError(r.status, (await r.json().catch(() => ({}))).detail || "Upload failed");
+  return r.json();
+}
+export const publicLinkAnswer = (token: string, text: string) =>
+  fetch(`${BASE}/public/recording-links/${encodeURIComponent(token)}/answers`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }), signal: AbortSignal.timeout(120000),
+  }).then(async r => {
+    if (!r.ok) throw new ApiError(r.status, (await r.json().catch(() => ({}))).detail || "Could not save");
+    return r.json();
+  });
+export async function uploadPhoto(storytellerId: string, file: File, caption = "", chapterId?: string) {
+  const form = new FormData();
+  form.append("storyteller_id", storytellerId);
+  if (chapterId) form.append("chapter_id", chapterId);
+  form.append("caption", caption);
+  form.append("file", file);
+  return apiJson("/photos", { method: "POST", body: form }, 120000);
+}
+export const listPhotos = (storytellerId: string) => apiJson(`/photos?storyteller_id=${storytellerId}`);
+export async function photoObjectUrl(photoId: string) {
+  const r = await apiFetch(`/photos/${photoId}/file`);
+  return URL.createObjectURL(await r.blob());
+}
+export async function originalAudioUrl(chapterId: string) {
+  const r = await apiFetch(`/chapters/${chapterId}/original-audio`, {}, 120000);
+  return URL.createObjectURL(await r.blob());
+}
+export const setAudioShare = (chapterId: string, enabled: boolean) =>
+  post(`/chapters/${chapterId}/audio-share`, { enabled });
+export const reactToChapter = (chapterId: string, kind: string) =>
+  post(`/chapters/${chapterId}/reactions`, { kind });
+export const getReactions = (chapterId: string) => apiJson(`/chapters/${chapterId}/reactions`);
+export const getNotifications = () => apiJson("/notifications");
+export const markNotificationsRead = () => post("/notifications/read-all");
+export const nextQuestion = (storytellerId: string) =>
+  apiJson(`/prompts/next?storyteller_id=${storytellerId}`);

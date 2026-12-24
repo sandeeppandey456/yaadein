@@ -2,17 +2,23 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { isLoggedIn, ensureStoryteller, uploadRecording, transcribe,
-         chapterFromRecording, followups } from "@/lib/api";
+         chapterFromRecording, appendChapterRecording, followups } from "@/lib/api";
+import { savePending } from "@/lib/pending";
 
-/** Recording studio. Logged in + backend reachable: upload -> transcribe ->
- *  chapter -> adaptive LLM follow-up question you can answer by voice.
- *  Otherwise: graceful demo mode. */
-export default function Recorder({ question, hindi }: { question: string; hindi?: string }) {
+/** Recording studio.
+ *  Logged in: upload (with prompt_id, so the question is marked answered)
+ *  -> transcribe -> chapter -> adaptive follow-up, whose answer is merged
+ *  into the SAME chapter via /chapters/{id}/answers.
+ *  Logged out: the audio is saved on this device (IndexedDB) and uploaded
+ *  automatically after login — it is never silently lost. */
+export default function Recorder({ question, hindi, promptId, familyQuestionId }:
+  { question: string; hindi?: string; promptId?: string; familyQuestionId?: string }) {
   const [state, setState] = useState<"idle" | "recording" | "done" | "working" | "saved" | "followup">("idle");
   const [url, setUrl] = useState(""); const [seconds, setSeconds] = useState(0);
   const [currentQ, setCurrentQ] = useState(question);
   const [chapter, setChapter] = useState<any>(null);
   const [followUp, setFollowUp] = useState(""); const [note, setNote] = useState("");
+  const [answeringFollowUp, setAnsweringFollowUp] = useState(false);
   const blobRef = useRef<Blob | null>(null);
   const recRef = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]); const timer = useRef<any>(null);
@@ -33,30 +39,59 @@ export default function Recorder({ question, hindi }: { question: string; hindi?
   }
   function stop() { clearInterval(timer.current); recRef.current?.stop(); }
 
+  async function keepPending() {
+    if (!blobRef.current) return false;
+    try {
+      await savePending({ blob: blobRef.current, question: currentQ,
+                          promptId, familyQuestionId });
+      return true;
+    } catch { return false; }
+  }
+
   async function createChapter() {
-    if (!isLoggedIn() || !blobRef.current) { setState("saved"); return; }
+    if (!blobRef.current) return;
+    if (!isLoggedIn()) {
+      const kept = await keepPending();
+      setNote(kept
+        ? "Saved on this device. Log in (free) and we'll turn it into your chapter automatically — nothing is lost."
+        : "We couldn't save this recording on your device. Please log in first, then record again.");
+      setState("saved"); return;
+    }
     setState("working"); setNote("Uploading your story…");
     try {
       const st = await ensureStoryteller();
-      const rec = await uploadRecording(st.id, blobRef.current);
+      // Follow-up answers merge into the original chapter, never a new one.
+      const rec = await uploadRecording(st.id, blobRef.current,
+                                        answeringFollowUp ? undefined : promptId);
       setNote("Listening and transcribing…");
       const tr = await transcribe(rec.id);
+      if (answeringFollowUp && chapter?.id) {
+        setNote("Weaving your answer into the chapter…");
+        const merged = await appendChapterRecording(chapter.id, rec.id,
+          `This answers the follow-up question: “${currentQ}”`);
+        setChapter(merged); setAnsweringFollowUp(false); setFollowUp("");
+        setNote("Added to your chapter — it now includes this memory too.");
+        setState("followup"); return;
+      }
       setNote("Writing your chapter…");
       const ch = await chapterFromRecording(rec.id);
       setChapter(ch);
-      // Adaptive interviewer: one follow-up based on what they just said.
       try {
         const fu = await followups(tr.text, currentQ);
         setFollowUp(fu.follow_ups?.[0] || "");
       } catch { setFollowUp(""); }
       setState("followup");
     } catch (e: any) {
-      setNote(e?.message || "Backend unreachable — showing demo instead.");
+      const kept = await keepPending();
+      setNote((e?.message || "Backend unreachable.") + (kept
+        ? " Your recording is saved on this device and will upload when you're back online / logged in."
+        : ""));
       setState("saved");
     }
   }
   function answerFollowUp() {
-    setCurrentQ(followUp); setFollowUp(""); setUrl(""); blobRef.current = null; setState("idle");
+    setCurrentQ(followUp); setAnsweringFollowUp(true);
+    setUrl(""); blobRef.current = null; setState("idle");
   }
 
   return (
@@ -69,7 +104,8 @@ export default function Recorder({ question, hindi }: { question: string; hindi?
       {state === "idle" && <><button className="recbtn" onClick={start} aria-label="Start recording">🎙️</button>
         <p>Tap to start telling your story</p>
         {!isLoggedIn() && <p style={{ color: "var(--muted)" }}>
-          <Link href="/login?next=/record" style={{ color: "var(--accent)" }}>Log in</Link> to save it as a real chapter — or just try the demo.</p>}</>}
+          No account yet? Record anyway — we&apos;ll keep it safe on this device and
+          turn it into a chapter as soon as you <Link href="/login?next=/record" style={{ color: "var(--accent)" }}>log in</Link>.</p>}</>}
       {state === "recording" && <><div className="wave on">{Array.from({ length: 28 }).map((_, i) =>
         <span key={i} style={{ animationDelay: `${(i % 7) * 0.12}s` }} />)}</div>
         <button className="recbtn recording" onClick={stop} aria-label="Stop recording">⏹</button>
@@ -83,17 +119,19 @@ export default function Recorder({ question, hindi }: { question: string; hindi?
       {state === "followup" && <>
         <p style={{ fontSize: 22 }}>✨ Chapter created: “{chapter?.title}”</p>
         {chapter?.summary && <p style={{ color: "var(--muted)" }}>{chapter.summary}</p>}
+        {note && <p style={{ color: "var(--accent)" }}>{note}</p>}
         {followUp && <div style={{ margin: "24px 0" }}>
           <div className="badge">One more thing…</div>
           <p className="q" style={{ fontSize: 24 }}>{followUp}</p>
-          <button className="btn" onClick={answerFollowUp}>🎙️ Answer this too</button></div>}
+          <button className="btn" onClick={answerFollowUp}>🎙️ Answer this too</button>
+          <p style={{ color: "var(--muted)" }}>Your answer will be woven into this same chapter.</p></div>}
         <Link href="/book" className="btn secondary">Open my book →</Link></>}
       {state === "saved" && <>
-        <p style={{ fontSize: 20 }}>Your story is being written into a chapter…</p>
-        <p style={{ color: "var(--muted)" }}>{note || "In demo mode, explore the sample chapter."}{" "}
-          <Link href="/login?next=/record" style={{ color: "var(--accent)" }}>Log in</Link> with the backend
-          running to save real chapters.</p>
-        <Link href="/chapter/demo-1" className="btn">Read the sample chapter →</Link></>}
+        <p style={{ fontSize: 20 }}>💾 Your recording is saved — not lost.</p>
+        <p style={{ color: "var(--muted)" }}>{note}{" "}
+          <Link href="/login?next=/dashboard" style={{ color: "var(--accent)" }}>Log in or create a free account</Link>{" "}
+          and it becomes a real chapter automatically.</p>
+        <Link href="/chapter/demo-1" className="btn secondary">Meanwhile, read the sample chapter →</Link></>}
     </div>
   );
 }

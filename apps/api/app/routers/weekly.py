@@ -26,14 +26,13 @@ def question_for(prompt, language):
     return (prompt.translations or {}).get(language) or prompt.question_en
 
 def next_prompt_for(db, storyteller_id):
-    done = {s.prompt_id for s in db.query(models.PromptSession)
-            .filter_by(storyteller_id=storyteller_id, status="chapter_created")}
-    prompts = sorted(db.query(models.Prompt).all(),
-                     key=lambda p: (STAGE_ORDER.index(p.stage) if p.stage in STAGE_ORDER else 99, p.sort_order))
-    return next((p for p in prompts if p.id not in done), None)
+    """Next unanswered bank prompt (family questions handled by
+    question_selection.next_question, which callers should prefer)."""
+    from ..question_selection import next_bank_prompt
+    return next_bank_prompt(db, storyteller_id)
 
-def message_text(st, prompt, language):
-    q = question_for(prompt, language)
+def message_text(st, prompt, language, question=None):
+    q = question or question_for(prompt, language)
     link = f"{settings.public_web_url.rstrip('/')}/record?prompt={urllib.parse.quote(q)}"
     return (f"Namaste {st.display_name} 🙏 This week's Yaadein question:\n\n“{q}”\n\n"
             f"Tap to record your story (2–5 minutes is perfect): {link}\n\n— Yaadein, your life in your voice")
@@ -93,12 +92,16 @@ def put_setting(body: schemas.WeeklyPromptSettingIn, db: Session = Depends(get_d
 @router.get("/weekly-prompts/next")
 def preview_next(storyteller_id: str, language: str = "en", db: Session = Depends(get_db), user=Depends(current_user)):
     st = own_storyteller(db, user, storyteller_id)
-    p = next_prompt_for(db, st.id)
-    if not p:
+    from ..question_selection import next_question
+    sel = next_question(db, st.id, language=language)
+    if sel["kind"] == "complete":
         return {"complete": True, "message": "Every guided question answered."}
-    text = message_text(st, p, language)
+    text = message_text(st, sel["prompt"], language, question=sel["question"])
     s = db.query(models.WeeklyPromptSetting).filter_by(storyteller_id=st.id).first()
-    return {"prompt": prompt_dict(p), "question": question_for(p, language),
+    return {"kind": sel["kind"], "asked_by": sel["asked_by"],
+            "family_question_id": sel["family_question"].id if sel["family_question"] else None,
+            "prompt": prompt_dict(sel["prompt"]) if sel["prompt"] else None,
+            "question": sel["question"],
             "message": text, "whatsapp_url": whatsapp_link(s.phone if s else "", text)}
 
 def _is_due(s, now):
@@ -128,11 +131,13 @@ def run_weekly(db, storyteller_id=None, force=False, owner_id=None):
             results.append({"storyteller_id": s.storyteller_id, "status": "not_due"})
             continue
         st = db.get(models.Storyteller, s.storyteller_id)
-        p = next_prompt_for(db, s.storyteller_id)
-        if not st or not p:
+        from ..question_selection import next_question
+        sel = next_question(db, s.storyteller_id, language=s.language, mark_asked=True) if st else {"kind": "complete"}
+        p = sel.get("prompt")
+        if not st or sel["kind"] == "complete":
             results.append({"storyteller_id": s.storyteller_id, "status": "complete"})
             continue
-        text = message_text(st, p, s.language)
+        text = message_text(st, p, s.language, question=sel["question"])
         deliveries = []
         if s.channel in ("email", "both"):
             to = s.email or (db.get(models.User, s.user_id).email if db.get(models.User, s.user_id) else "")
@@ -141,11 +146,16 @@ def run_weekly(db, storyteller_id=None, force=False, owner_id=None):
         if s.channel in ("whatsapp", "both"):
             deliveries.append(("whatsapp", "link_generated", whatsapp_link(s.phone, text)))
         for channel, status, detail in deliveries:
-            db.add(models.WeeklyPromptDelivery(storyteller_id=st.id, prompt_id=p.id,
-                                               channel=channel, status=status, detail=detail))
+            db.add(models.WeeklyPromptDelivery(
+                storyteller_id=st.id, prompt_id=p.id if p else None,
+                family_question_id=sel["family_question"].id if sel["family_question"] else None,
+                channel=channel, status=status, detail=detail))
         s.last_sent_at = now
         db.commit()
-        results.append({"storyteller_id": st.id, "prompt_id": p.id, "question": question_for(p, s.language),
+        results.append({"storyteller_id": st.id, "kind": sel["kind"], "asked_by": sel["asked_by"],
+                        "prompt_id": p.id if p else None,
+                        "family_question_id": sel["family_question"].id if sel["family_question"] else None,
+                        "question": sel["question"],
                         "deliveries": [{"channel": c, "status": st_, "detail": d} for c, st_, d in deliveries]})
     return results
 

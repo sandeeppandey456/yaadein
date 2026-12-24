@@ -46,20 +46,26 @@ def stages(db: Session = Depends(get_db)):
     return [r[0] for r in rows]
 
 @router.get("/prompts/next")
-def next_prompt(storyteller_id: str, db: Session = Depends(get_db), user=Depends(current_user)):
-    """Guided journey: first prompt (in stage order) the storyteller has not answered yet."""
-    done = {s.prompt_id for s in db.query(models.PromptSession)
-            .filter_by(storyteller_id=storyteller_id, status="chapter_created")}
-    stage_order = STAGE_ORDER
-    prompts = sorted(db.query(models.Prompt).all(),
-                     key=lambda p: (stage_order.index(p.stage) if p.stage in stage_order else 99, p.sort_order))
-    for p in prompts:
-        if p.id not in done:
-            return prompt_dict(p)
-    return {"complete": True, "message": "Every guided question answered — time to shape the book."}
+def next_prompt(storyteller_id: str, language: str = "en", db: Session = Depends(get_db), user=Depends(current_user)):
+    """Next question: unanswered family-suggested questions first
+    ("Priya wants to know: ..."), then the guided bank, skipping answered."""
+    from .stories import own_storyteller
+    from ..question_selection import next_question
+    st = own_storyteller(db, user, storyteller_id)
+    sel = next_question(db, st.id, language=language or st.language or "en")
+    if sel["kind"] == "complete":
+        return {"complete": True, "message": "Every guided question answered — time to shape the book."}
+    if sel["kind"] == "family":
+        fq = sel["family_question"]
+        return {"kind": "family", "id": None, "family_question_id": fq.id,
+                "asked_by": sel["asked_by"], "question": sel["question"],
+                "question_en": sel["question"], "stage": "family", "follow_ups": []}
+    return {"kind": "prompt", **prompt_dict(sel["prompt"], language)}
 
 @router.post("/prompt-sessions")
 def start_session(body: schemas.SessionIn, db: Session = Depends(get_db), user=Depends(current_user)):
+    from .stories import own_storyteller
+    own_storyteller(db, user, body.storyteller_id)
     s = models.PromptSession(storyteller_id=body.storyteller_id, prompt_id=body.prompt_id)
     db.add(s); db.commit(); db.refresh(s)
     return {"id": s.id, "status": s.status}

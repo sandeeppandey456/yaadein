@@ -53,3 +53,15 @@ class WhatsAppLinkIn(BaseModel):
     storyteller_id: str; phone: str
 class WhatsAppSendQuestionIn(BaseModel):
     storyteller_id: str; phone: str | None = None; prompt_id: str | None = None
+
+class RecordingLinkIn(BaseModel):
+    storyteller_id: str
+    prompt_id: str | None = None
+    family_question_id: str | None = None
+    photo_id: str | None = None
+    expires_days: int = Field(default=14, ge=1, le=90)
+    max_uses: int = Field(default=5, ge=1, le=50)
+class AudioShareIn(BaseModel):
+    enabled: bool = True
+class ReactionIn(BaseModel):
+    kind: str = "listen"  # listen|heart|clap|tear|laugh

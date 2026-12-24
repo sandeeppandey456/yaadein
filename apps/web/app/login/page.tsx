@@ -1,7 +1,7 @@
 "use client";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { login, register } from "@/lib/api";
+import { login, register, flushPendingRecordings } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import GoogleSignIn from "@/components/GoogleSignIn";
 
@@ -18,6 +18,7 @@ function LoginForm() {
     try {
       if (mode === "register") await register(email, password, name);
       else await login(email, password);
+      await flushPendingRecordings().catch(() => []);
       await refresh(); router.push(next);
     } catch (e: any) {
       setErr(e?.message || "Could not reach the Yaadein backend — demo mode still works without logging in.");

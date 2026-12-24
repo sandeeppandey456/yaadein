@@ -51,6 +51,7 @@ class Recording(Base):
     id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
     storyteller_id: Mapped[str] = mapped_column(ForeignKey("storytellers.id"), index=True)
     prompt_session_id: Mapped[str | None] = mapped_column(ForeignKey("prompt_sessions.id"), nullable=True)
+    prompt_id: Mapped[str | None] = mapped_column(ForeignKey("prompts.id"), nullable=True, index=True)
     storage_key: Mapped[str] = mapped_column(String)
     mime_type: Mapped[str] = mapped_column(String, default="audio/webm")
     duration_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -79,6 +80,10 @@ class Chapter(Base):
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     audio_key: Mapped[str | None] = mapped_column(String, nullable=True)  # synthesised narration
     source_text: Mapped[str] = mapped_column(Text, default="")  # latest answer/transcript behind the chapter
+    family_question_id: Mapped[str | None] = mapped_column(String, nullable=True, index=True)  # plain id: avoids FK cycle with family_questions
+    # Public original-audio sharing (QR in printed book): off until owner enables.
+    audio_share_token: Mapped[str | None] = mapped_column(String, unique=True, nullable=True, index=True)
+    audio_share_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
 
@@ -139,7 +144,9 @@ class FamilyQuestion(Base):
     book_id: Mapped[str] = mapped_column(ForeignKey("books.id"), index=True)
     asked_by_user_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
     question: Mapped[str] = mapped_column(Text)
-    status: Mapped[str] = mapped_column(String, default="open")  # open|answered|dismissed
+    status: Mapped[str] = mapped_column(String, default="open")  # open|asked|answered|dismissed
+    asked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    answered_chapter_id: Mapped[str | None] = mapped_column(String, nullable=True)  # plain id: avoids FK cycle
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 class WeeklyPromptSetting(Base):
@@ -159,7 +166,8 @@ class WeeklyPromptDelivery(Base):
     __tablename__ = "weekly_prompt_deliveries"
     id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
     storyteller_id: Mapped[str] = mapped_column(ForeignKey("storytellers.id"), index=True)
-    prompt_id: Mapped[str] = mapped_column(ForeignKey("prompts.id"))
+    prompt_id: Mapped[str | None] = mapped_column(ForeignKey("prompts.id"), nullable=True)
+    family_question_id: Mapped[str | None] = mapped_column(ForeignKey("family_questions.id"), nullable=True)
     channel: Mapped[str] = mapped_column(String)
     status: Mapped[str] = mapped_column(String)  # sent|mock_logged|link_generated|failed
     detail: Mapped[str] = mapped_column(Text, default="")
@@ -172,6 +180,7 @@ class WhatsAppSession(Base):
     phone: Mapped[str] = mapped_column(String, unique=True, index=True)  # digits with country code
     storyteller_id: Mapped[str] = mapped_column(ForeignKey("storytellers.id"), index=True)
     prompt_id: Mapped[str | None] = mapped_column(ForeignKey("prompts.id"), nullable=True)
+    family_question_id: Mapped[str | None] = mapped_column(ForeignKey("family_questions.id"), nullable=True)
     status: Mapped[str] = mapped_column(String, default="awaiting_answer")  # awaiting_answer|answered|idle
     last_question_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_answer_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -203,4 +212,57 @@ class ChapterVersion(Base):
     body_markdown: Mapped[str] = mapped_column(Text)
     source_text: Mapped[str] = mapped_column(Text, default="")
     instruction: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Photo(Base):
+    """A family photo attached to a storyteller and optionally a chapter.
+    'Tell me about this picture' turns one into a guided prompt."""
+    __tablename__ = "photos"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    storyteller_id: Mapped[str] = mapped_column(ForeignKey("storytellers.id"), index=True)
+    chapter_id: Mapped[str | None] = mapped_column(ForeignKey("chapters.id"), nullable=True, index=True)
+    storage_key: Mapped[str] = mapped_column(String)
+    mime_type: Mapped[str] = mapped_column(String, default="image/jpeg")
+    caption: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class RecordingLink(Base):
+    """No-login recording link: a grandparent taps it (e.g. from WhatsApp)
+    and records with no password. Token is shown once; only its hash is stored."""
+    __tablename__ = "recording_links"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    storyteller_id: Mapped[str] = mapped_column(ForeignKey("storytellers.id"), index=True)
+    created_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    token_hash: Mapped[str] = mapped_column(String, unique=True, index=True)
+    prompt_id: Mapped[str | None] = mapped_column(ForeignKey("prompts.id"), nullable=True)
+    family_question_id: Mapped[str | None] = mapped_column(ForeignKey("family_questions.id"), nullable=True)
+    photo_id: Mapped[str | None] = mapped_column(ForeignKey("photos.id"), nullable=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    max_uses: Mapped[int] = mapped_column(Integer, default=5)
+    uses: Mapped[int] = mapped_column(Integer, default=0)
+    revoked: Mapped[bool] = mapped_column(Boolean, default=False)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class ChapterReaction(Base):
+    """Family listened / reacted to a chapter ('Rahul listened to your story')."""
+    __tablename__ = "chapter_reactions"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    chapter_id: Mapped[str] = mapped_column(ForeignKey("chapters.id"), index=True)
+    user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
+    actor_name: Mapped[str] = mapped_column(String, default="")
+    kind: Mapped[str] = mapped_column(String, default="listen")  # listen|heart|clap|tear|laugh
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class Notification(Base):
+    """In-app notification for the book owner (reactions, new chapters...)."""
+    __tablename__ = "notifications"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    storyteller_id: Mapped[str | None] = mapped_column(ForeignKey("storytellers.id"), nullable=True)
+    chapter_id: Mapped[str | None] = mapped_column(ForeignKey("chapters.id"), nullable=True)
+    kind: Mapped[str] = mapped_column(String, default="reaction")
+    message: Mapped[str] = mapped_column(Text)
+    is_read: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

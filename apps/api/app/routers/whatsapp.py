@@ -61,28 +61,36 @@ def _log_msg(db, phone, storyteller_id, direction, kind, body, provider="mock",
                                   provider=provider, status=status, chapter_id=chapter_id))
 
 
-def question_text(st, prompt):
-    q = question_for(prompt, st.language or "en")
+def question_text(st, prompt, question=None):
+    q = question or question_for(prompt, st.language or "en")
     return (f"Namaste {st.display_name} 🙏 Yaadein ka aaj ka sawaal / today's question:\n\n"
             f"“{q}”\n\nReply here with a voice note 🎙️ or write your answer — "
             f"2–5 minutes is perfect. It will become a chapter in your book. 📖")
 
 
-def _send_question(db, st, phone, prompt):
-    """Record session state, send the question, log it. Returns result dict."""
+def _send_question(db, st, phone, prompt, family_question=None, question=None):
+    """Record session state, send the question, log it. Returns result dict.
+    Family-suggested questions are sent first, phrased "Priya wants to know:"."""
     sess = _session_for(db, phone, st.id)
-    sess.prompt_id = prompt.id
+    sess.prompt_id = prompt.id if prompt else None
+    sess.family_question_id = family_question.id if family_question else None
     sess.status = "awaiting_answer"
     sess.last_question_at = _now()
-    text = question_text(st, prompt)
-    result = wa.send_text(phone, text, template_param=question_for(prompt, st.language or "en"))
+    if family_question and family_question.status == "open":
+        family_question.status = "asked"
+        family_question.asked_at = _now()
+    q = question or question_for(prompt, st.language or "en")
+    text = question_text(st, prompt, question=q)
+    result = wa.send_text(phone, text, template_param=q)
     _log_msg(db, phone, st.id, "outbound", "question", text,
              provider=result["provider"], status=result["status"])
     db.commit()
     return {"phone": phone, "provider": result["provider"], "status": result["status"],
             "detail": result["detail"], "whatsapp_url": result["whatsapp_url"],
-            "question": question_for(prompt, st.language or "en"),
-            "prompt": prompt_dict(prompt, st.language),
+            "kind": "family" if family_question else "prompt",
+            "family_question_id": family_question.id if family_question else None,
+            "question": q,
+            "prompt": prompt_dict(prompt, st.language) if prompt else None,
             "note": ("Outside WhatsApp's 24-hour window Meta/Twilio require an approved "
                      "template message; set META_WHATSAPP_TEMPLATE for Meta.")}
 
@@ -126,10 +134,17 @@ def send_question(body: schemas.WhatsAppSendQuestionIn, db: Session = Depends(ge
     if len(phone) < 10:
         raise HTTPException(422, "Link a WhatsApp number first (with country code)")
     st.whatsapp_phone = phone
-    prompt = db.get(models.Prompt, body.prompt_id) if body.prompt_id else next_prompt_for(db, st.id)
-    if not prompt:
+    if body.prompt_id:
+        prompt = db.get(models.Prompt, body.prompt_id)
+        if not prompt:
+            raise HTTPException(404, "Prompt not found")
+        return _send_question(db, st, phone, prompt)
+    from ..question_selection import next_question
+    sel = next_question(db, st.id, language=st.language or "en")
+    if sel["kind"] == "complete":
         raise HTTPException(409, "Every guided question has been answered")
-    return _send_question(db, st, phone, prompt)
+    return _send_question(db, st, phone, sel["prompt"],
+                          family_question=sel["family_question"], question=sel["question"])
 
 
 # ------------------------------------------------------------ inbound logic
@@ -150,7 +165,15 @@ def _answer_to_chapter(db, st, sess, text=None, audio=None, mime="audio/ogg"):
     Returns the Chapter. `audio` is (bytes, mime) for voice notes."""
     owner = db.get(models.User, st.owner_id)
     prompt_id = sess.prompt_id if sess else None
-    prompt = db.get(models.Prompt, prompt_id) if prompt_id else next_prompt_for(db, st.id)
+    family_question_id = sess.family_question_id if sess else None
+    question_text_ = ""
+    if family_question_id:
+        from ..question_selection import family_question_text
+        fq = db.get(models.FamilyQuestion, family_question_id)
+        question_text_ = family_question_text(db, fq) if fq else ""
+    prompt = db.get(models.Prompt, prompt_id) if prompt_id else None
+    if not prompt and not family_question_id:
+        prompt = next_prompt_for(db, st.id)
     if prompt:
         prompt_id = prompt.id
     ps = models.PromptSession(storyteller_id=st.id, prompt_id=prompt_id,
@@ -176,7 +199,9 @@ def _answer_to_chapter(db, st, sess, text=None, audio=None, mime="audio/ogg"):
                                  language=result["language"], provider=result["provider"]))
         db.commit()
     chapter = _make_chapter(db, st, text or "", prompt_id,
-                            prompt.stage if prompt else "life", recording_id, user=owner)
+                            prompt.stage if prompt else "family", recording_id, user=owner,
+                            family_question_id=family_question_id,
+                            question_text=question_text_)
     return chapter
 
 
@@ -204,9 +229,12 @@ def handle_inbound(db, phone, text=None, audio=None, provider="meta"):
              provider=provider, status="received", chapter_id=chapter.id)
     db.commit()
     # Confirmation + next question (advances the session).
-    nxt = next_prompt_for(db, st.id)
-    if nxt:
-        sent = _send_question(db, st, phone, nxt)
+    from ..question_selection import next_question
+    sel = next_question(db, st.id, language=st.language or "en")
+    nxt = sel["prompt"]
+    if sel["kind"] != "complete":
+        sent = _send_question(db, st, phone, nxt,
+                              family_question=sel["family_question"], question=sel["question"])
         reply = (f"Dhanyavaad {st.display_name} 🙏 Your story is saved as the chapter "
                  f"“{chapter.title}”.\n\nNext question:\n“{sent['question']}”\n\n"
                  f"Reply with a voice note 🎙️ or write your answer whenever you're ready.")
@@ -226,7 +254,7 @@ def handle_inbound(db, phone, text=None, audio=None, provider="meta"):
                  provider=result["provider"], status=result["status"], chapter_id=chapter.id)
         db.commit()
     return {"ok": True, "linked": True, "chapter": chapter_dict(chapter),
-            "next_question": question_for(nxt, st.language or "en") if nxt else None,
+            "next_question": sel["question"] if sel["kind"] != "complete" else None,
             "reply": reply}
 
 

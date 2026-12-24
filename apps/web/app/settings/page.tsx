@@ -3,6 +3,7 @@ import { useState } from "react";
 import { PROVIDERS } from "@/lib/providers";
 import WeeklySettings from "@/components/WeeklySettings";
 import WhatsAppSettings from "@/components/WhatsAppSettings";
+import RecordingLinkSettings from "@/components/RecordingLinkSettings";
 
 function ProviderSelect({ label, options, value, onChange }: any) {
   return (<>
@@ -56,6 +57,7 @@ export default function Settings() {
           {saved && <p style={{ color: "var(--accent)" }}>✓ Consent recorded. In the full app, sample recording starts here.</p>}
         </div>
       </div>
+      <RecordingLinkSettings />
       <WhatsAppSettings />
       <WeeklySettings />
     </main>

@@ -31,11 +31,11 @@ def _slug(text):
     return re.sub(r"[^a-z0-9]+", "-", (text or "yaadein").lower()).strip("-") or "yaadein"
 
 # ---------------------------------------------------------------- print PDF
-def build_interior_pdf(book, st, chapters) -> bytes:
+def build_interior_pdf(book, st, chapters, db=None) -> bytes:
     from reportlab.lib.pagesizes import inch
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY
-    from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, PageBreak)
+    from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, PageBreak, Image as RLImage, KeepTogether)
     buf = io.BytesIO()
     trim = (6 * inch, 9 * inch)
     doc = SimpleDocTemplate(buf, pagesize=trim,
@@ -59,6 +59,37 @@ def build_interior_pdf(book, st, chapters) -> bytes:
                   Paragraph(_esc(c.title), h)]
         if c.summary:
             story += [Paragraph(f"<i>{_esc(c.summary)}</i>", sub), Spacer(1, 0.25 * inch)]
+        if db is not None:  # family photos make the printed book special
+            for ph in db.query(models.Photo).filter_by(chapter_id=c.id).order_by(models.Photo.created_at):
+                try:
+                    img = RLImage(io.BytesIO(storage.get(ph.storage_key)))
+                    scale = min(4.2 * inch / img.imageWidth, 3.4 * inch / img.imageHeight, 1.0)
+                    img.drawWidth, img.drawHeight = img.imageWidth * scale, img.imageHeight * scale
+                    img.hAlign = "CENTER"
+                    block = [img]
+                    if ph.caption:
+                        block += [Spacer(1, 0.08 * inch), Paragraph(f"<i>{_esc(ph.caption)}</i>", sub)]
+                    block.append(Spacer(1, 0.25 * inch))
+                    story.append(KeepTogether(block))
+                except Exception:
+                    pass  # unreadable/HEIC photo must not break the book
+        if c.audio_share_enabled and c.audio_share_token and c.recording_id:
+            # QR -> hear the storyteller's original recording (owner-enabled)
+            try:
+                from reportlab.graphics.barcode.qr import QrCodeWidget
+                from reportlab.graphics.shapes import Drawing
+                from ..config import settings as _settings
+                url = f"{_settings.public_web_url.rstrip('/')}/listen/{c.audio_share_token}"
+                qr = QrCodeWidget(url); bounds = qr.getBounds()
+                size = 1.25 * inch
+                d = Drawing(size, size, transform=[size / (bounds[2] - bounds[0]), 0, 0,
+                                                   size / (bounds[3] - bounds[1]), 0, 0])
+                d.add(qr); d.hAlign = "CENTER"
+                story.append(KeepTogether([d, Spacer(1, 0.08 * inch),
+                    Paragraph(f"<i>Scan to hear {st.display_name} tell this story</i>", sub),
+                    Spacer(1, 0.25 * inch)]))
+            except Exception:
+                pass
         for para in c.body_markdown.split("\n\n"):
             para = para.strip().lstrip("#").strip()
             if para:
@@ -114,9 +145,21 @@ def build_cover_pdf(book, st, page_count: int) -> bytes:
     return buf.getvalue()
 
 @router.get("/books/{book_id}/print.pdf")
-def print_interior(book_id: str, db: Session = Depends(get_db), user=Depends(current_user)):
+def print_interior(book_id: str, qr_audio: bool = False, db: Session = Depends(get_db), user=Depends(current_user)):
+    """qr_audio=true is the owner's explicit consent to enable public
+    original-audio listening links (QR codes) for chapters in this book."""
     book, st, chapters = _book_and_chapters(db, user, book_id)
-    pdf = build_interior_pdf(book, st, chapters)
+    if qr_audio:
+        if st.owner_id != user.id:
+            raise HTTPException(403, "Only the book owner can enable QR audio sharing")
+        import secrets as _secrets
+        for c in chapters:
+            if c.recording_id:
+                if not c.audio_share_token:
+                    c.audio_share_token = _secrets.token_urlsafe(24)
+                c.audio_share_enabled = True
+        db.commit()
+    pdf = build_interior_pdf(book, st, chapters, db=db)
     return Response(pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{_slug(book.title)}-interior.pdf"'})
 

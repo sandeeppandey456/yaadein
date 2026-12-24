@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .config import settings
 from .db import Base, engine, SessionLocal
 from . import models  # noqa: F401  (register tables)
-from .routers import auth, prompts, stories, voice, providers, family, weekly, exports, whatsapp
+from .routers import auth, prompts, stories, voice, providers, family, weekly, exports, whatsapp, engagement
 
 app = FastAPI(title="Yaadein API", version="0.1.0",
               description="Life stories in your own voice: guided prompts -> recording -> transcript -> chapter -> narration.")
@@ -13,10 +13,16 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins.split(","
 def _ensure_columns():
     """Lightweight additive migration for existing DBs (new columns only)."""
     from sqlalchemy import inspect, text
-    wanted = {"chapters": {"source_text": "TEXT DEFAULT ''"},
+    wanted = {
               "prompts": {"translations": "JSON DEFAULT '{}'"},
               "users": {"google_sub": "VARCHAR"},
               "storytellers": {"whatsapp_phone": "VARCHAR DEFAULT ''"},
+              "recordings": {"prompt_id": "VARCHAR"},
+              "chapters": {"source_text": "TEXT DEFAULT ''", "family_question_id": "VARCHAR",
+                           "audio_share_token": "VARCHAR", "audio_share_enabled": "BOOLEAN DEFAULT FALSE"},
+              "family_questions": {"asked_at": "TIMESTAMP", "answered_chapter_id": "VARCHAR"},
+              "whatsapp_sessions": {"family_question_id": "VARCHAR"},
+              "weekly_prompt_deliveries": {"family_question_id": "VARCHAR"},
               "shares": {"status": "VARCHAR DEFAULT 'invited'",
                          "accepted_user_id": "VARCHAR", "accepted_at": "TIMESTAMP"}}
     insp = inspect(engine)
@@ -28,6 +34,12 @@ def _ensure_columns():
             for name, ddl in cols.items():
                 if name not in have:
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
+        # family-question deliveries have no bank prompt: relax NOT NULL (Postgres)
+        try:
+            if insp.has_table("weekly_prompt_deliveries"):
+                conn.execute(text("ALTER TABLE weekly_prompt_deliveries ALTER COLUMN prompt_id DROP NOT NULL"))
+        except Exception:
+            pass
 
 @app.on_event("startup")
 def startup():
@@ -54,3 +66,4 @@ app.include_router(family.router)
 app.include_router(weekly.router)
 app.include_router(exports.router)
 app.include_router(whatsapp.router)
+app.include_router(engagement.router)

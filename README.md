@@ -206,6 +206,38 @@ new written/recorded answer in, and every change is snapshotted in
 `POST /chapters/{id}/versions/{version}/restore`). Owner-only; cached
 narration is invalidated on update. UI: chapter page → "Update this chapter".
 
+## Review fixes + engagement features
+- ✅ **Demo recordings are never lost** — a logged-out (or offline) recording is
+  kept in IndexedDB on the device and auto-uploaded → transcribed → chapter
+  right after login/register/Google sign-in. UI copy says exactly that.
+- ✅ **Answered questions don't repeat** — the web/mobile recorders send
+  `prompt_id`; chapter creation marks the prompt answered per storyteller;
+  `/prompts/next`, weekly delivery and WhatsApp all skip answered questions.
+- ✅ **Follow-up answers merge** into the original chapter via
+  `POST /chapters/{id}/answers` (web + mobile), never a separate chapter.
+- ✅ **Family questions first** — weekly email/WhatsApp and the WhatsApp Q&A
+  channel send unanswered family-suggested questions before the prompt bank,
+  phrased “Priya wants to know: …”, tracked open → asked → answered.
+- ✅ **No-login recording link** — owner creates a signed, expiring, revocable,
+  use-limited link (Settings → “No-login recording link”); a grandparent taps
+  `/r/{token}` from WhatsApp, sees one question, and records or writes with no
+  password. Rate-limited; owner is notified. Only the token hash is stored.
+- ✅ **Photos** — upload per storyteller/chapter (S3/local), “Tell me about
+  this picture” recording links, photos in the book reader and print PDF.
+- ✅ **Original audio** — “🎧 Hear them say it” plays the storyteller's actual
+  recording on the chapter page. Print PDF can embed a QR code per chapter
+  (`print.pdf?qr_audio=true`, owner consent) linking to `/listen/{token}`;
+  sharing is off by default and revocable per chapter.
+- ✅ **Shareable story card** — `GET /chapters/{id}/card.png` (1080×1350,
+  quote + photo) downloadable from the chapter page, with WhatsApp share.
+- ✅ **Family reactions** — listen/heart/clap/tear/laugh per chapter; the owner
+  gets dashboard notifications (“Rahul listened to your story”) plus an
+  optional WhatsApp/email nudge via the weekly-prompt contact.
+
+> Production note: set `PUBLIC_WEB_URL` on the API to the real web origin
+> (e.g. `https://yaadein-orcin.vercel.app`) so recording links, QR codes and
+> weekly emails point at the right place.
+
 ## Roadmap — status
 - ✅ Mobile app (React Native/Expo) reusing this API — `apps/mobile` (Home/Journey/Record/Book; see its README). Push notifications for the weekly question: next.
 - ✅ Weekly prompt delivery by email/WhatsApp ("one question every Sunday, Papa") — settings UI, `POST /weekly-prompts/run` for a scheduler, or `python -m app.weekly_job`. Email via SMTP env vars (mock-logged without them); WhatsApp via wa.me deep link.
