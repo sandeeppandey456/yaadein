@@ -2,7 +2,9 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { isLoggedIn, ensureStoryteller, uploadRecording, transcribe,
-         chapterFromRecording, appendChapterRecording, appendChapterAnswer, followups } from "@/lib/api";
+         chapterFromRecording, appendChapterRecording, appendChapterAnswer, followups,
+         flushPendingRecordings } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { savePending } from "@/lib/pending";
 
 /** Recording studio.
@@ -20,6 +22,12 @@ export default function Recorder({ question, hindi, promptId, familyQuestionId, 
   const [followUp, setFollowUp] = useState(""); const [note, setNote] = useState("");
   const [answeringFollowUp, setAnsweringFollowUp] = useState(false);
   const [written, setWritten] = useState("");
+  const [savedReason, setSavedReason] = useState<"logged-out" | "upload-failed">("logged-out");
+  const { user, loading: authLoading } = useAuth();
+  // Logged in = token present (same key for Google + email) OR auth
+  // provider has a user. Never trust a stale render-time check alone:
+  // createChapter re-reads the token at click time.
+  const loggedIn = Boolean(user) || isLoggedIn();
   const blobRef = useRef<Blob | null>(null);
   const recRef = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]); const timer = useRef<any>(null);
@@ -52,6 +60,7 @@ export default function Recorder({ question, hindi, promptId, familyQuestionId, 
   async function createChapter() {
     if (!blobRef.current) return;
     if (!isLoggedIn()) {
+      setSavedReason("logged-out");
       const kept = await keepPending();
       setNote(kept
         ? "Saved on this device. Log in (free) and we'll turn it into your chapter automatically — nothing is lost."
@@ -91,10 +100,24 @@ export default function Recorder({ question, hindi, promptId, familyQuestionId, 
       } catch { setFollowUp(""); }
       setState("followup");
     } catch (e: any) {
+      setSavedReason("upload-failed");
       const kept = await keepPending();
       setNote((e?.message || "Backend unreachable.") + (kept
-        ? " Your recording is saved on this device and will upload when you're back online / logged in."
+        ? " Your recording is saved on this device — tap Retry upload and we'll try again."
         : ""));
+      setState("saved");
+    }
+  }
+  async function retryUpload() {
+    setState("working"); setNote("Retrying upload…");
+    const r = await flushPendingRecordings(setNote);
+    if (r.chapters.length) {
+      setChapter(r.chapters[r.chapters.length - 1]); setFollowUp("");
+      setNote("Uploaded — your chapter is ready.");
+      setState("followup");
+    } else {
+      setNote(`Still couldn't upload: ${r.errors[0] || "unknown error"}. ` +
+              "Your recording is safe on this device.");
       setState("saved");
     }
   }
@@ -123,10 +146,10 @@ export default function Recorder({ question, hindi, promptId, familyQuestionId, 
       {chapterId && state === "idle" && <p className="badge">➕ Adding to your existing chapter — new details will be woven in, nothing is replaced</p>}
       {state === "idle" && <><button className="recbtn" onClick={start} aria-label="Start recording">🎙️</button>
         <p>Tap to start telling your story</p>
-        {!isLoggedIn() && <p style={{ color: "var(--muted)" }}>
+        {!authLoading && !loggedIn && <p style={{ color: "var(--muted)" }}>
           No account yet? Record anyway — we&apos;ll keep it safe on this device and
           turn it into a chapter as soon as you <Link href="/login?next=/record" style={{ color: "var(--accent)" }}>log in</Link>.</p>}</>}
-      {chapterId && state === "idle" && isLoggedIn() && (
+      {chapterId && state === "idle" && loggedIn && (
         <div style={{ marginTop: 22, textAlign: "left" }}>
           <label>…or add a written answer</label>
           <textarea rows={4} value={written} onChange={e => setWritten(e.target.value)}
@@ -159,10 +182,18 @@ export default function Recorder({ question, hindi, promptId, familyQuestionId, 
         <Link href="/book" className="btn secondary">Open my book →</Link></>}
       {state === "saved" && <>
         <p style={{ fontSize: 20 }}>💾 Your recording is saved — not lost.</p>
-        <p style={{ color: "var(--muted)" }}>{note}{" "}
-          <Link href="/login?next=/dashboard" style={{ color: "var(--accent)" }}>Log in or create a free account</Link>{" "}
-          and it becomes a real chapter automatically.</p>
-        <Link href="/chapter/demo-1" className="btn secondary">Meanwhile, read the sample chapter →</Link></>}
+        {isLoggedIn() ? <>
+          <p style={{ color: "var(--muted)" }}>{note}</p>
+          <button className="btn" onClick={retryUpload}>↻ Retry upload</button>{" "}
+          <Link href="/dashboard" className="btn secondary">Go to my dashboard</Link>
+        </> : <>
+          <p style={{ color: "var(--muted)" }}>{user
+              ? "Your session expired, so this was saved on this device. Log in again and it will upload automatically."
+              : note}{" "}
+            <Link href="/login?next=/dashboard" style={{ color: "var(--accent)" }}>Log in or create a free account</Link>{" "}
+            and it becomes a real chapter automatically.</p>
+          <Link href="/chapter/demo-1" className="btn secondary">Meanwhile, read the sample chapter →</Link>
+        </>}</>}
     </div>
   );
 }

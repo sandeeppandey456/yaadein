@@ -41,7 +41,7 @@ export default function Dashboard() {
       <div className="grid">
         <div className="card"><div className="icon">🎙️</div><h3>Next question</h3>
           <p>&ldquo;{qText}&rdquo;</p>
-          <p style={{ marginTop: 14 }}><Link href="/record" className="btn">Record answer</Link></p></div>
+          <p style={{ marginTop: 14 }}><Link href={nextQ?.id ? `/record?prompt=${encodeURIComponent(qText)}&prompt_id=${encodeURIComponent(nextQ.id)}` : "/record"} className="btn">Record answer</Link></p></div>
         <div className="card"><div className="icon">📖</div><h3>Latest chapter</h3>
           <p>{latest ? latest.title : "No chapters yet — record your first story."}</p>
           <p style={{ marginTop: 14 }}>

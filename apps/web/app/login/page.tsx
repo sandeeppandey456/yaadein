@@ -18,7 +18,7 @@ function LoginForm() {
     try {
       if (mode === "register") await register(email, password, name);
       else await login(email, password);
-      await flushPendingRecordings().catch(() => []);
+      await flushPendingRecordings().catch(() => null);
       await refresh(); router.push(next);
     } catch (e: any) {
       setErr(e?.message || "Could not reach the Yaadein backend — demo mode still works without logging in.");

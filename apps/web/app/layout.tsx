@@ -2,6 +2,7 @@ import "./globals.css";
 import Link from "next/link";
 import { AuthProvider } from "@/lib/auth";
 import AuthNav from "@/components/AuthNav";
+import PendingBanner from "@/components/PendingBanner";
 
 export const metadata = { title: "Yaadein — your life, in your voice",
   description: "Record your life stories by answering gentle guided questions. Yaadein turns them into a beautiful book you can read and hear in your own voice." };
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <AuthNav />
           </div>
         </nav>
+        <PendingBanner />
         {children}
         <footer>Yaadein — आपकी कहानी, आपकी आवाज़ में। Your life, in your voice.</footer>
       </div></AuthProvider>

@@ -8,9 +8,14 @@ export { BASE as API_BASE };
 
 const TOKEN_KEY = "yaadein_token";
 export const getToken = () => (typeof window === "undefined" ? null : localStorage.getItem(TOKEN_KEY));
+const tokenListeners = new Set<(t: string | null) => void>();
+export const onTokenChange = (fn: (t: string | null) => void) => {
+  tokenListeners.add(fn); return () => { tokenListeners.delete(fn); };
+};
 export const setToken = (t: string | null) => {
   if (typeof window === "undefined") return;
   if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY);
+  tokenListeners.forEach(fn => { try { fn(t); } catch { /* listener error */ } });
 };
 export const isLoggedIn = () => Boolean(getToken());
 
@@ -30,7 +35,7 @@ export async function apiFetch(path: string, init: RequestInit = {}, timeoutMs =
   if (!r.ok) {
     let msg = `Request failed (${r.status})`;
     try { msg = (await r.json()).detail || msg; } catch { /* keep default */ }
-    if (r.status === 401) setToken(null);
+    if (r.status === 401 && token && getToken() === token) setToken(null);
     throw new ApiError(r.status, msg);
   }
   return r;
@@ -76,22 +81,36 @@ export async function uploadRecording(storytellerId: string, blob: Blob, promptI
   form.append("file", blob, blob.type.includes("mp4") ? "story.m4a" : "story.webm");
   return apiJson("/recordings", { method: "POST", body: form }, 120000);
 }
-/** Upload any recordings saved while logged out; returns chapters created. */
-export async function flushPendingRecordings() {
-  if (!isLoggedIn()) return [];
-  const { listPending, deletePending } = await import("./pending");
-  const pending = await listPending();
-  const chapters: any[] = [];
-  for (const rec of pending) {
-    try {
-      const st = await ensureStoryteller();
-      const up = await uploadRecording(st.id, rec.blob, rec.promptId);
-      await transcribe(up.id);
-      chapters.push(await chapterFromRecording(up.id));
-      await deletePending(rec.id);
-    } catch { /* keep it pending; try again next login */ }
-  }
-  return chapters;
+export type FlushResult = { chapters: any[]; errors: string[]; remaining: number };
+let flushInFlight: Promise<FlushResult> | null = null;
+/** Upload recordings saved while logged out / offline. Concurrent calls
+ *  share one run; failures are REPORTED (never swallowed) and the
+ *  recording stays pending for retry. */
+export function flushPendingRecordings(
+  onProgress?: (msg: string) => void): Promise<FlushResult> {
+  if (flushInFlight) return flushInFlight;
+  flushInFlight = (async (): Promise<FlushResult> => {
+    if (!isLoggedIn()) return { chapters: [], errors: [], remaining: 0 };
+    const { listPending, deletePending } = await import("./pending");
+    const pending = await listPending();
+    const chapters: any[] = []; const errors: string[] = [];
+    for (const [i, rec] of pending.entries()) {
+      try {
+        onProgress?.(`Uploading saved recording ${i + 1} of ${pending.length}…`);
+        const st = await ensureStoryteller();
+        const up = await uploadRecording(st.id, rec.blob, rec.promptId);
+        onProgress?.("Transcribing your saved recording…");
+        await transcribe(up.id);
+        onProgress?.("Writing your chapter…");
+        chapters.push(await chapterFromRecording(up.id));
+        await deletePending(rec.id);
+      } catch (e: any) {
+        errors.push(e?.message || "Upload failed");
+      }
+    }
+    return { chapters, errors, remaining: (await listPending()).length };
+  })().finally(() => { flushInFlight = null; });
+  return flushInFlight;
 }
 export const transcribe = (recordingId: string) => post(`/recordings/${recordingId}/transcribe`);
 export const chapterFromRecording = (recordingId: string) =>
