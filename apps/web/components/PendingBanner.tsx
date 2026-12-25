@@ -2,14 +2,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { flushPendingRecordings, isLoggedIn, onTokenChange } from "@/lib/api";
-import { listPending } from "@/lib/pending";
+import { flushPendingRecordings, getStoredUser, isLoggedIn } from "@/lib/api";
+import { listPendingForUser } from "@/lib/pending";
 import { useAuth } from "@/lib/auth";
 
-/** Saved-on-device recordings: whenever the user is logged in (any page —
- *  record, dashboard, right after login) upload them automatically with
- *  visible progress, then link to the chapter. Failures show the real
- *  error with a Retry button; nothing fails silently. */
+/** Saved-on-device recordings: whenever the user is signed in (any page),
+ *  upload this account's pending items automatically with visible progress.
+ *  Failures show the real error with Retry; pending rows stay in IndexedDB
+ *  and are scoped by account so they never leak into another login. */
 export default function PendingBanner() {
   const { user, loading } = useAuth();
   const pathname = usePathname();
@@ -19,29 +19,39 @@ export default function PendingBanner() {
   const attemptedFor = useRef<string>("");
 
   const run = useCallback(async (force = false) => {
-    if (!isLoggedIn()) return;
-    const pending = await listPending();
+    if (!user || !isLoggedIn()) return;
+    const pending = await listPendingForUser(user.id);
     if (!pending.length) { if (!force) setState("idle"); return; }
-    const key = pending.map(p => p.id).join(",");
+    const key = `${user.id}:${pending.map(p => p.id).join(",")}`;
     if (!force && attemptedFor.current === key) return; // already tried; wait for Retry
     attemptedFor.current = key;
-    setState("working"); setMsg(`Found ${pending.length} saved recording${pending.length > 1 ? "s" : ""} on this device — uploading…`);
-    const r = await flushPendingRecordings(setMsg);
+    setState("working");
+    setMsg(`Found ${pending.length} saved recording${pending.length > 1 ? "s" : ""} on this device — uploading to ${user.email}…`);
+    const r = await flushPendingRecordings(user.id, setMsg);
+    // If the session was rejected/cleared or the account changed while the
+    // upload was running, don't flash an error while logged out.
+    if (!isLoggedIn() || getStoredUser()?.id !== user.id) {
+      setChapter(null); setState("idle"); return;
+    }
     if (r.chapters.length) {
       setChapter(r.chapters[r.chapters.length - 1]);
       setState(r.remaining ? "error" : "done");
       setMsg(r.remaining
         ? `Chapter created, but ${r.remaining} recording(s) could not upload: ${r.errors[0] || "unknown error"}`
         : "Your saved recording is now a chapter ✨");
-    } else {
+    } else if (r.errors.length) {
       setState("error");
       setMsg(`We couldn't upload your saved recording: ${r.errors[0] || "unknown error"}. It's still safe on this device.`);
+    } else {
+      setState("idle");
     }
-  }, []);
+  }, [user]);
 
-  // Trigger: login state known, every navigation, and token appearing.
-  useEffect(() => { if (!loading && user) run(); }, [loading, user, pathname, run]);
-  useEffect(() => onTokenChange(t => { if (t) setTimeout(() => run(), 0); }), [run]);
+  // Trigger: auth state known, every navigation, and when the account changes.
+  useEffect(() => {
+    if (!user) { setState("idle"); setChapter(null); attemptedFor.current = ""; return; }
+    if (!loading) run();
+  }, [loading, user, pathname, run]);
 
   if (state === "idle") return null;
   return (

@@ -20,6 +20,7 @@ class Settings:
     smtp_use_tls: bool = os.getenv("SMTP_USE_TLS", "true").lower() != "false"
     # Google Sign-In (OAuth web client ID; empty disables /auth/google)
     google_client_id: str = os.getenv("GOOGLE_CLIENT_ID", "")
+    refresh_grace_seconds: int = int(os.getenv("REFRESH_GRACE_SECONDS", str(24 * 3600)))
     # WhatsApp Q&A channel: provider meta|twilio|mock (default mock = log + wa.me link)
     whatsapp_provider: str = os.getenv("WHATSAPP_PROVIDER", "mock").lower()
     meta_whatsapp_token: str = os.getenv("META_WHATSAPP_TOKEN", "")
@@ -31,6 +32,12 @@ class Settings:
     twilio_account_sid: str = os.getenv("TWILIO_ACCOUNT_SID", "")
     twilio_auth_token: str = os.getenv("TWILIO_AUTH_TOKEN", "")
     twilio_whatsapp_from: str = os.getenv("TWILIO_WHATSAPP_FROM", "")  # e.g. whatsapp:+14155238886
+
+    @property
+    def is_production(self) -> bool:
+        return (os.getenv("VERCEL", "").lower() in ("1", "true", "yes")
+                or os.getenv("APP_ENV", "").lower() in ("production", "prod")
+                or os.getenv("ENVIRONMENT", "").lower() in ("production", "prod"))
 
 settings = Settings()
 # Normalise Neon/Supabase URLs for SQLAlchemy + psycopg3

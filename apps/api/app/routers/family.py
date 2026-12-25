@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from ..config import settings
 from ..db import get_db
 from .. import models, schemas
-from ..security import current_user
+from ..security import current_user, normalize_email
 from .access import book_access, chapter_access
 from .stories import own_storyteller
 
@@ -27,7 +27,7 @@ def invite(book_id: str, body: schemas.ShareIn, db: Session = Depends(get_db), u
     existing = db.query(models.Share).filter_by(book_id=book.id, email=body.email).first()
     if existing and existing.status != "revoked":
         return share_dict(existing)
-    share = existing or models.Share(book_id=book.id, email=body.email)
+    share = existing or models.Share(book_id=book.id, email=normalize_email(body.email))
     share.role, share.status = body.role, "invited"
     db.add(share); db.commit(); db.refresh(share)
     return share_dict(share)

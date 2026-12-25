@@ -24,9 +24,11 @@ def _ensure_columns():
     from sqlalchemy import inspect, text
     wanted = {
               "prompts": {"translations": "JSON DEFAULT '{}'"},
-              "users": {"google_sub": "VARCHAR"},
+              "users": {"google_sub": "VARCHAR", "email_verified": "BOOLEAN DEFAULT FALSE",
+                        "token_version": "INTEGER DEFAULT 0"},
               "storytellers": {"whatsapp_phone": "VARCHAR DEFAULT ''"},
-              "recordings": {"prompt_id": "VARCHAR", "chapter_id": "VARCHAR"},
+              "recordings": {"prompt_id": "VARCHAR", "chapter_id": "VARCHAR",
+                             "family_question_id": "VARCHAR", "client_id": "VARCHAR"},
               "chapters": {"source_text": "TEXT DEFAULT ''", "family_question_id": "VARCHAR",
                            "audio_share_token": "VARCHAR", "audio_share_enabled": "BOOLEAN DEFAULT FALSE"},
               "family_questions": {"asked_at": "TIMESTAMP", "answered_chapter_id": "VARCHAR"},
@@ -49,9 +51,37 @@ def _ensure_columns():
                 conn.execute(text("ALTER TABLE weekly_prompt_deliveries ALTER COLUMN prompt_id DROP NOT NULL"))
         except Exception:
             pass
+        # Helpful indexes for existing DBs (fresh DBs get them from the models).
+        for ddl in (
+            "CREATE INDEX IF NOT EXISTS ix_recordings_client_id ON recordings (client_id)",
+            "CREATE INDEX IF NOT EXISTS ix_recordings_family_question_id ON recordings (family_question_id)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS ix_users_email_lower ON users (lower(email))",
+        ):
+            try:
+                conn.execute(text(ddl))
+            except Exception:
+                pass  # e.g. legacy mixed-case duplicates; auth normalises on next login
+
+
+def _validate_production_config():
+    """Never silently run production on ephemeral SQLite/local disk or a default secret."""
+    if not settings.is_production:
+        return
+    problems = []
+    if settings.database_url.startswith("sqlite"):
+        problems.append("DATABASE_URL must point at Postgres (Neon/Supabase) in production")
+    if not settings.s3_bucket:
+        problems.append("S3_BUCKET (with S3_ENDPOINT/credentials) is required in production; "
+                        "local disk is ephemeral on serverless")
+    if settings.jwt_secret in ("", "dev-only-change-me", "dev-secret-change-me", "change-me-to-a-long-random-string"):
+        problems.append("JWT_SECRET must be set to a strong random value in production")
+    if problems:
+        raise RuntimeError("Invalid production configuration: " + "; ".join(problems))
+
 
 @app.on_event("startup")
 def startup():
+    _validate_production_config()
     Base.metadata.create_all(engine)
     _ensure_columns()
     db = SessionLocal()

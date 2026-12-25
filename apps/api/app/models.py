@@ -13,6 +13,8 @@ class User(Base):
     email: Mapped[str] = mapped_column(String, unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String, default="")  # empty for Google-only users
     google_sub: Mapped[str | None] = mapped_column(String, unique=True, nullable=True, index=True)
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    token_version: Mapped[int] = mapped_column(Integer, default=0)  # bump to revoke all sessions
     name: Mapped[str] = mapped_column(String, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
@@ -52,7 +54,9 @@ class Recording(Base):
     storyteller_id: Mapped[str] = mapped_column(ForeignKey("storytellers.id"), index=True)
     prompt_session_id: Mapped[str | None] = mapped_column(ForeignKey("prompt_sessions.id"), nullable=True)
     prompt_id: Mapped[str | None] = mapped_column(ForeignKey("prompts.id"), nullable=True, index=True)
+    family_question_id: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
     chapter_id: Mapped[str | None] = mapped_column(String, nullable=True, index=True)  # chapter this answer belongs to (plain id, set on create/append)
+    client_id: Mapped[str | None] = mapped_column(String, nullable=True, index=True)  # idempotency key for offline/retry uploads
     storage_key: Mapped[str] = mapped_column(String)
     mime_type: Mapped[str] = mapped_column(String, default="audio/webm")
     duration_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)

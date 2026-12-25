@@ -72,18 +72,70 @@ def create_storyteller(body: schemas.StorytellerIn, db: Session = Depends(get_db
     db.add(st); db.commit(); db.refresh(st)
     return {"id": st.id, "display_name": st.display_name, "relation": st.relation, "language": st.language}
 
+
+@router.post("/storytellers/ensure")
+def ensure_storyteller(body: schemas.StorytellerEnsureIn | None = None,
+                       db: Session = Depends(get_db), user=Depends(current_user)):
+    """Return the user's first storyteller, or create one from their profile.
+    New accounts get their own name/relation/language instead of a silent 'Papa'."""
+    st = (db.query(models.Storyteller).filter_by(owner_id=user.id)
+            .order_by(models.Storyteller.created_at).first())
+    if st:
+        return {"id": st.id, "display_name": st.display_name, "relation": st.relation,
+                "language": st.language, "created": False}
+    body = body or schemas.StorytellerEnsureIn()
+    name = (body.display_name or "").strip() or (user.name or "").strip() or "My Story"
+    st = models.Storyteller(owner_id=user.id, display_name=name[:120],
+                            relation=(body.relation or "self")[:40],
+                            language=(body.language or "en")[:20])
+    db.add(st); db.commit(); db.refresh(st)
+    return {"id": st.id, "display_name": st.display_name, "relation": st.relation,
+            "language": st.language, "created": True}
+
+
 @router.get("/storytellers")
 def list_storytellers(db: Session = Depends(get_db), user=Depends(current_user)):
-    return [{"id": s.id, "display_name": s.display_name, "relation": s.relation, "language": s.language}
-            for s in db.query(models.Storyteller).filter_by(owner_id=user.id)]
+    return [{"id": s.id, "display_name": s.display_name, "relation": s.relation,
+             "language": s.language, "birth_year": s.birth_year}
+            for s in db.query(models.Storyteller).filter_by(owner_id=user.id)
+                      .order_by(models.Storyteller.created_at)]
+
+
+@router.patch("/storytellers/{storyteller_id}")
+def update_storyteller(storyteller_id: str, body: schemas.StorytellerUpdateIn,
+                       db: Session = Depends(get_db), user=Depends(current_user)):
+    st = own_storyteller(db, user, storyteller_id)
+    for k, v in body.model_dump(exclude_none=True).items():
+        if k == "display_name":
+            v = (v or "").strip()[:120] or st.display_name
+        if k == "relation":
+            v = (v or "").strip()[:40] or st.relation
+        if k == "language":
+            v = (v or "").strip()[:20] or st.language
+        setattr(st, k, v)
+    db.commit(); db.refresh(st)
+    return {"id": st.id, "display_name": st.display_name, "relation": st.relation,
+            "language": st.language, "birth_year": st.birth_year}
+
 
 @router.post("/recordings")
 async def upload_recording(storyteller_id: str = Form(...), prompt_session_id: str | None = Form(None),
                            prompt_id: str | None = Form(None),
+                           family_question_id: str | None = Form(None),
+                           client_id: str | None = Form(None),
                            file: UploadFile = File(...), db: Session = Depends(get_db), user=Depends(current_user)):
     st = own_storyteller(db, user, storyteller_id)
     if prompt_id and not db.get(models.Prompt, prompt_id):
         prompt_id = None  # demo/unknown prompt ids must not break the upload
+    if family_question_id and not db.get(models.FamilyQuestion, family_question_id):
+        family_question_id = None
+    client_id = (client_id or "").strip()[:128] or None
+    if client_id:  # idempotent retry of an offline/saved recording
+        existing = (db.query(models.Recording)
+                    .filter_by(storyteller_id=st.id, client_id=client_id).first())
+        if existing:
+            return {"id": existing.id, "storage_key": existing.storage_key,
+                    "deduplicated": True, "client_id": client_id}
     data = await file.read()
     if len(data) > 50 * 1024 * 1024:
         raise HTTPException(413, "Recording too large (max 50 MB)")
@@ -92,16 +144,22 @@ async def upload_recording(storyteller_id: str = Form(...), prompt_session_id: s
                   (file.content_type or "").split(";")[0].strip(), ".webm")
     key = storage.put(data, suffix=suffix)
     rec = models.Recording(storyteller_id=st.id, prompt_session_id=prompt_session_id,
-                           prompt_id=prompt_id,
+                           prompt_id=prompt_id, family_question_id=family_question_id,
+                           client_id=client_id,
                            storage_key=key, mime_type=file.content_type or "audio/webm")
     db.add(rec); db.commit(); db.refresh(rec)
-    return {"id": rec.id, "storage_key": key}
+    return {"id": rec.id, "storage_key": key, "client_id": client_id}
 
 @router.post("/recordings/{recording_id}/transcribe")
 def transcribe_recording(recording_id: str, db: Session = Depends(get_db), user=Depends(current_user)):
     rec = db.get(models.Recording, recording_id)
     if not rec: raise HTTPException(404, "Recording not found")
     own_storyteller(db, user, rec.storyteller_id)
+    existing = (db.query(models.Transcript).filter_by(recording_id=rec.id)
+                .order_by(models.Transcript.created_at.desc()).first())
+    if existing:  # retries/offline replays must not create duplicate transcripts
+        return {"id": existing.id, "text": existing.text, "provider": existing.provider,
+                "deduplicated": True}
     from .providers import prefs_for
     pref = prefs_for(db, user)
     result = transcription.transcribe(storage.get(rec.storage_key), rec.storage_key,
@@ -149,6 +207,9 @@ def chapter_from_recording(recording_id: str, db: Session = Depends(get_db), use
     rec = db.get(models.Recording, recording_id)
     if not rec: raise HTTPException(404, "Recording not found")
     st = own_storyteller(db, user, rec.storyteller_id)
+    existing = db.query(models.Chapter).filter_by(recording_id=rec.id).first()
+    if existing:  # idempotent retry after a dropped response / offline queue replay
+        return chapter_dict(existing, db)
     t = db.query(models.Transcript).filter_by(recording_id=rec.id).order_by(models.Transcript.created_at.desc()).first()
     if not t: raise HTTPException(400, "Transcribe the recording first")
     prompt_id = rec.prompt_id
@@ -156,7 +217,11 @@ def chapter_from_recording(recording_id: str, db: Session = Depends(get_db), use
         sess = db.get(models.PromptSession, rec.prompt_session_id)
         if sess:
             prompt_id = prompt_id or sess.prompt_id; sess.status = "chapter_created"; db.commit()
-    return chapter_dict(_make_chapter(db, st, t.text, prompt_id, "life", rec.id, user=user), db)
+    fq = db.get(models.FamilyQuestion, rec.family_question_id) if rec.family_question_id else None
+    return chapter_dict(_make_chapter(db, st, t.text, prompt_id, "family" if fq else "life",
+                                      rec.id, user=user,
+                                      family_question_id=fq.id if fq else None,
+                                      question_text=fq.question if fq else ""), db)
 
 @router.post("/chapters/from-transcript")
 def chapter_from_transcript(body: schemas.ChapterFromTranscriptIn, db: Session = Depends(get_db), user=Depends(current_user)):
@@ -207,6 +272,9 @@ def append_answer(chapter_id: str, body: schemas.ChapterAnswerIn, db: Session = 
     if body.recording_id:
         rec = db.get(models.Recording, body.recording_id)
         if not rec or rec.storyteller_id != st.id: raise HTTPException(404, "Recording not found")
+        if rec.chapter_id == c.id:
+            # Same recording replayed after a dropped response: don't merge/version twice.
+            return chapter_dict(c, db)
         t = db.query(models.Transcript).filter_by(recording_id=rec.id).order_by(models.Transcript.created_at.desc()).first()
         if not t:
             from .providers import prefs_for
@@ -221,7 +289,11 @@ def append_answer(chapter_id: str, body: schemas.ChapterAnswerIn, db: Session = 
         if not rec.prompt_id and c.prompt_id: rec.prompt_id = c.prompt_id
         db.commit()
     if not new_text: raise HTTPException(400, "Provide text or a recording_id")
-    merged = ((c.source_text or "").strip() + "\n\n" + new_text).strip()
+    source = (c.source_text or "").strip()
+    if not body.recording_id and (source == new_text or source.endswith("\n\n" + new_text)):
+        # Same written answer replayed after a dropped response: don't merge/version twice.
+        return chapter_dict(c, db)
+    merged = (source + "\n\n" + new_text).strip()
     _regenerate(db, c, st, user, merged,
                 body.instruction or "Weave this additional answer into the chapter.")
     return chapter_dict(c, db)
@@ -264,7 +336,8 @@ def chapter_recordings(db, c):
     rows = q.all()
     for r in rows:
         if (r.chapter_id == c.id or r.id == c.recording_id
-                or (c.prompt_id and r.prompt_id == c.prompt_id)):
+                or (c.prompt_id and r.prompt_id == c.prompt_id)
+                or (c.family_question_id and r.family_question_id == c.family_question_id)):
             if r.id not in seen:
                 seen.add(r.id); out.append(r)
     return sorted(out, key=lambda r: r.created_at or r.id)

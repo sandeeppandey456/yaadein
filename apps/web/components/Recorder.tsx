@@ -31,11 +31,14 @@ export default function Recorder({ question, hindi, promptId, familyQuestionId, 
   const blobRef = useRef<Blob | null>(null);
   const recRef = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]); const timer = useRef<any>(null);
+  const clientIdRef = useRef<string>("");
 
   async function start() {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const rec = new MediaRecorder(stream);
     chunks.current = [];
+    clientIdRef.current = (typeof crypto !== "undefined" && "randomUUID" in crypto)
+      ? (crypto as any).randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     rec.ondataavailable = e => chunks.current.push(e.data);
     rec.onstop = () => {
       blobRef.current = new Blob(chunks.current, { type: rec.mimeType });
@@ -48,12 +51,16 @@ export default function Recorder({ question, hindi, promptId, familyQuestionId, 
   }
   function stop() { clearInterval(timer.current); recRef.current?.stop(); }
 
-  async function keepPending() {
+  async function keepPending(recordingId?: string, storytellerId?: string) {
     if (!blobRef.current) return false;
     try {
-      await savePending({ blob: blobRef.current, question: currentQ,
-                          promptId, familyQuestionId });
-      return true;
+      const targetChapterId = chapterId || (answeringFollowUp ? chapter?.id : undefined);
+      const saved = await savePending({ blob: blobRef.current, question: currentQ,
+                          promptId, familyQuestionId, chapterId: targetChapterId,
+                          storytellerId, ownerId: user?.id ?? null,
+                          clientId: clientIdRef.current || undefined,
+                          storedRecordingId: recordingId });
+      return Boolean(saved);
     } catch { return false; }
   }
 
@@ -68,11 +75,16 @@ export default function Recorder({ question, hindi, promptId, familyQuestionId, 
       setState("saved"); return;
     }
     setState("working"); setNote("Uploading your story…");
+    let uploadedId: string | undefined;
+    let storytellerId: string | undefined;
     try {
       const st = await ensureStoryteller();
+      storytellerId = st.id;
       // Follow-up answers merge into the original chapter, never a new one.
       const rec = await uploadRecording(st.id, blobRef.current,
-                                        answeringFollowUp ? undefined : promptId);
+        answeringFollowUp ? undefined : promptId,
+        { familyQuestionId, clientId: clientIdRef.current || undefined });
+      uploadedId = rec.id;
       setNote("Listening and transcribing…");
       const tr = await transcribe(rec.id);
       if (chapterId) {
@@ -101,23 +113,26 @@ export default function Recorder({ question, hindi, promptId, familyQuestionId, 
       setState("followup");
     } catch (e: any) {
       setSavedReason("upload-failed");
-      const kept = await keepPending();
+      const kept = await keepPending(uploadedId, storytellerId);
       setNote((e?.message || "Backend unreachable.") + (kept
-        ? " Your recording is saved on this device — tap Retry upload and we'll try again."
+        ? " Your recording is saved on this device and tied to your account — tap Retry upload and we'll try again."
         : ""));
       setState("saved");
     }
   }
   async function retryUpload() {
     setState("working"); setNote("Retrying upload…");
-    const r = await flushPendingRecordings(setNote);
+    const r = await flushPendingRecordings(user?.id, setNote);
     if (r.chapters.length) {
       setChapter(r.chapters[r.chapters.length - 1]); setFollowUp("");
       setNote("Uploaded — your chapter is ready.");
       setState("followup");
-    } else {
+    } else if (r.errors.length > 0) {
       setNote(`Still couldn't upload: ${r.errors[0] || "unknown error"}. ` +
               "Your recording is safe on this device.");
+      setState("saved");
+    } else {
+      setNote("This recording is already uploaded — open your book to read it.");
       setState("saved");
     }
   }
@@ -182,7 +197,7 @@ export default function Recorder({ question, hindi, promptId, familyQuestionId, 
         <Link href="/book" className="btn secondary">Open my book →</Link></>}
       {state === "saved" && <>
         <p style={{ fontSize: 20 }}>💾 Your recording is saved — not lost.</p>
-        {isLoggedIn() ? <>
+        {loggedIn ? <>
           <p style={{ color: "var(--muted)" }}>{note}</p>
           <button className="btn" onClick={retryUpload}>↻ Retry upload</button>{" "}
           <Link href="/dashboard" className="btn secondary">Go to my dashboard</Link>

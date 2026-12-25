@@ -54,8 +54,8 @@ export default function Record() {
         setFollowUp(fu.follow_ups?.[0] || "");
       } catch { setFollowUp(""); }
       setState("followup");
-    } catch {
-      setNote("Could not reach the backend — log in on Home and check EXPO_PUBLIC_API_URL.");
+    } catch (e: any) {
+      setNote(e?.message || "Could not save your story — log in on Home and check EXPO_PUBLIC_API_URL.");
       setState("done");
     }
   }

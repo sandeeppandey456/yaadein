@@ -29,4 +29,29 @@ assert.equal(api.getToken(), null, "current-token 401 should clear session");
 let seen = []; const off = api.onTokenChange(t => seen.push(t));
 api.setToken("tok3"); api.setToken(null); off();
 assert.deepEqual(seen, ["tok3", null]);
+
+// A JWT-shaped stale token (e.g. user deleted / DB reset -> "User not found")
+// must be cleared when /auth/me 401s and refresh is also rejected.
+function fakeJwt() {
+  const b64 = o => Buffer.from(JSON.stringify(o)).toString("base64url");
+  return `${b64({ alg: "HS256", typ: "JWT" })}.${b64({
+    sub: "deleted-user", exp: Math.floor(Date.now() / 1000) + 3600, typ: "access",
+  })}.sig`;
+}
+let expiredEvents = 0;
+const origDispatch = globalThis.dispatchEvent;
+globalThis.dispatchEvent = e => { if (e?.type === "yaadein:session-expired") expiredEvents++; return true; };
+for (const refreshStatus of [401, 404]) {
+  const stale = fakeJwt();
+  api.setToken(stale);
+  globalThis.fetch = async url => {
+    const status = String(url).endsWith("/auth/refresh") ? refreshStatus : 401;
+    return { ok: false, status, json: async () => ({ detail: "Session expired" }) };
+  };
+  const err = await api.apiFetch("/storytellers").catch(e => e);
+  assert.equal(err.status, 401);
+  assert.equal(api.getToken(), null, `refresh ${refreshStatus} should clear stale token`);
+}
+assert.equal(expiredEvents, 2, "each rejected stale session should notify the UI once");
+globalThis.dispatchEvent = origDispatch;
 console.log("auth-token tests passed");

@@ -13,6 +13,20 @@ CONSENT_TEXT = ("I confirm this is my own voice (or I have the storyteller's exp
 @router.get("/voice/consent-text")
 def consent_text(): return {"version": "v1", "text": CONSENT_TEXT}
 
+@router.get("/voice/profile")
+def voice_profile(storyteller_id: str, db: Session = Depends(get_db), user=Depends(current_user)):
+    st = own_storyteller(db, user, storyteller_id)
+    p = db.query(models.VoiceProfile).filter_by(storyteller_id=st.id).first()
+    if not p:
+        return {"storyteller_id": st.id, "enrolled": False, "consent_given": False,
+                "consent_text_version": "", "provider": "mock",
+                "provider_voice_id": "", "sample_recording_ids": []}
+    return {"storyteller_id": st.id, "enrolled": bool(p.provider_voice_id),
+            "consent_given": bool(p.consent_given),
+            "consent_text_version": p.consent_text_version,
+            "provider": p.provider, "provider_voice_id": p.provider_voice_id,
+            "sample_recording_ids": p.sample_recording_ids or []}
+
 @router.post("/voice/enrol")
 def enrol(body: schemas.VoiceEnrolIn, db: Session = Depends(get_db), user=Depends(current_user)):
     st = own_storyteller(db, user, body.storyteller_id)

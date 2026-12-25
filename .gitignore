@@ -1,1 +1,9 @@
-node_modules/ .next/ __pycache__/ .venv/ *.db storage/ .env .env.local
+node_modules/
+.next/
+__pycache__/
+.venv/
+*.db
+*.tsbuildinfo
+storage/
+.env
+.env.local

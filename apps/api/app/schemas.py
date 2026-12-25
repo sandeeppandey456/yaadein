@@ -1,11 +1,57 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
+
+def _norm_email(v):
+    return (str(v) or "").strip().lower()
 
 class RegisterIn(BaseModel):
-    email: EmailStr; password: str = Field(min_length=8); name: str = ""
+    email: EmailStr; password: str = Field(min_length=8, max_length=128); name: str = Field(default="", max_length=120)
+
+    @field_validator("email")
+    @classmethod
+    def norm_email(cls, v): return _norm_email(v)
+
 class LoginIn(BaseModel):
-    email: EmailStr; password: str
+    email: EmailStr; password: str = Field(max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def norm_email(cls, v): return _norm_email(v)
+
+class ProfileUpdateIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+
+class SetPasswordIn(BaseModel):
+    password: str = Field(min_length=8, max_length=128)
+    current_password: str | None = Field(default=None, max_length=128)
+
+class ForgotPasswordIn(BaseModel):
+    email: EmailStr
+
+    @field_validator("email")
+    @classmethod
+    def norm_email(cls, v): return _norm_email(v)
+
+class ResetPasswordIn(BaseModel):
+    token: str
+    password: str = Field(min_length=8, max_length=128)
+
+class TokenIn(BaseModel):
+    token: str
+
 class StorytellerIn(BaseModel):
     display_name: str; relation: str = "self"; birth_year: int | None = None; language: str = "en"
+
+class StorytellerEnsureIn(BaseModel):
+    display_name: str = ""
+    relation: str = "self"
+    language: str = "en"
+
+class StorytellerUpdateIn(BaseModel):
+    display_name: str | None = None
+    relation: str | None = None
+    language: str | None = None
+    birth_year: int | None = None
+
 class SessionIn(BaseModel):
     storyteller_id: str; prompt_id: str
 class ChapterFromTranscriptIn(BaseModel):
@@ -27,6 +73,10 @@ class BookIn(BaseModel):
     storyteller_id: str; title: str; subtitle: str = ""
 class ShareIn(BaseModel):
     email: EmailStr; role: str = "viewer"
+
+    @field_validator("email")
+    @classmethod
+    def norm_email(cls, v): return _norm_email(v)
 
 class ProviderPreferenceIn(BaseModel):
     llm_provider: str = "mock"; llm_model: str = ""

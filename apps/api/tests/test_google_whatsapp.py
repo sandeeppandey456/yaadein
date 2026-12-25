@@ -34,17 +34,27 @@ def test_google_login_create_link_and_reject(client, monkeypatch):
     r = client.post("/auth/google", json={"credential": "fake-id-token"})
     assert r.status_code == 200, r.text
     assert r.json()["user"]["email"] == "guser@example.com"
+    assert r.json()["user"]["google_linked"] and not r.json()["user"]["has_password"]
     headers = {"Authorization": f"Bearer {r.json()['token']}"}
     assert client.get("/auth/me", headers=headers).json()["name"] == "G User"
     # second login: same user, not a duplicate
     r2 = client.post("/auth/google", json={"credential": "fake-id-token"})
     assert r2.json()["user"]["id"] == r.json()["user"]["id"]
-    # links to an existing password account with the same verified email
-    client.post("/auth/register", json={"email": "linkme@example.com",
-                                        "password": "password123", "name": "Link"})
+    # does NOT silently link to an existing password account with the same email
+    reg = client.post("/auth/register", json={"email": "linkme@example.com",
+                                              "password": "password123", "name": "Link"})
+    assert reg.status_code == 200
+    pw_headers = {"Authorization": f"Bearer {reg.json()['token']}"}
     claims.update({"sub": "google-sub-2", "email": "linkme@example.com"})
+    blocked = client.post("/auth/google", json={"credential": "fake-id-token"})
+    assert blocked.status_code == 409
+    assert blocked.json()["detail"]["code"] == "link_required"
+    # explicit linking from the signed-in account works
+    link = client.post("/auth/google/link", headers=pw_headers, json={"credential": "fake-id-token"})
+    assert link.status_code == 200 and link.json()["google_linked"]
+    # and now Google sign-in goes straight to that account
     r3 = client.post("/auth/google", json={"credential": "fake-id-token"})
-    assert r3.status_code == 200 and r3.json()["user"]["name"] == "Link"
+    assert r3.status_code == 200 and r3.json()["user"]["id"] == reg.json()["user"]["id"]
     # unverified email and bad token are rejected
     claims.update({"sub": "google-sub-3", "email": "x@example.com",
                    "email_verified": False})
@@ -54,6 +64,59 @@ def test_google_login_create_link_and_reject(client, monkeypatch):
         raise ValueError("bad token")
     monkeypatch.setattr(google_auth, "verify_google_id_token", boom)
     assert client.post("/auth/google", json={"credential": "t"}).status_code == 401
+
+
+def test_email_normalization_across_password_and_google(client, monkeypatch):
+    r = client.post("/auth/register", json={"email": "Mixed.Case@Example.COM",
+                                            "password": "password123", "name": "Case"})
+    assert r.status_code == 200 and r.json()["user"]["email"] == "mixed.case@example.com"
+    # duplicate check is case-insensitive
+    assert client.post("/auth/register", json={"email": "mixed.case@example.com",
+                                               "password": "password123", "name": "Dup"}).status_code == 409
+    assert client.post("/auth/login", json={"email": "MIXED.CASE@example.com",
+                                            "password": "password123"}).status_code == 200
+    # Google sign-in with same email must not create a second account
+    claims = {"sub": "google-case-sub", "email": "mixed.case@example.com",
+              "email_verified": True, "name": "Case"}
+    monkeypatch.setattr(google_auth, "verify_google_id_token", lambda cred: claims)
+    blocked = client.post("/auth/google", json={"credential": "t"})
+    assert blocked.status_code == 409 and blocked.json()["detail"]["code"] == "link_required"
+
+
+def test_google_only_account_password_reset_and_logout(client, monkeypatch):
+    claims = {"sub": "google-pw-sub", "email": "gonly@example.com",
+              "email_verified": True, "name": "G Only"}
+    monkeypatch.setattr(google_auth, "verify_google_id_token", lambda cred: claims)
+    r = client.post("/auth/google", json={"credential": "t"})
+    assert r.status_code == 200
+    headers = {"Authorization": f"Bearer {r.json()['token']}"}
+    # password login cannot work before a password is set
+    assert client.post("/auth/login", json={"email": "gonly@example.com",
+                                            "password": "password123"}).status_code == 401
+    # authenticated Google user can set a password without an old one
+    sp = client.post("/auth/set-password", headers=headers, json={"password": "newpassword123"})
+    assert sp.status_code == 200, sp.text
+    assert sp.json()["user"]["has_password"]
+    new_headers = {"Authorization": f"Bearer {sp.json()['token']}"}
+    # old token was revoked by token_version bump
+    assert client.get("/auth/me", headers=headers).status_code == 401
+    assert client.get("/auth/me", headers=new_headers).status_code == 200
+    assert client.post("/auth/login", json={"email": "gonly@example.com",
+                                            "password": "newpassword123"}).status_code == 200
+    # forgot-password in mock mode returns a dev reset url; reset works once
+    fp = client.post("/auth/forgot-password", json={"email": "GONLY@example.com"})
+    assert fp.status_code == 200 and fp.json()["dev_reset_url"]
+    token = fp.json()["dev_reset_url"].split("token=")[-1]
+    rp = client.post("/auth/reset-password", json={"token": token, "password": "resetpassword123"})
+    assert rp.status_code == 200
+    again = client.post("/auth/reset-password", json={"token": token, "password": "anotherpass123"})
+    assert again.status_code == 400
+    assert client.post("/auth/login", json={"email": "gonly@example.com",
+                                            "password": "resetpassword123"}).status_code == 200
+    # logout revokes the token server-side
+    out = client.post("/auth/logout", headers={"Authorization": f"Bearer {rp.json()['token']}"})
+    assert out.status_code == 200
+    assert client.get("/auth/me", headers={"Authorization": f"Bearer {rp.json()['token']}"}).status_code == 401
 
 
 # ----------------------------------------------------------------- WhatsApp
