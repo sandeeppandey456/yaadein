@@ -1,6 +1,8 @@
+from contextlib import contextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 from .config import settings
 from .db import Base, engine, SessionLocal
 from . import models  # noqa: F401  (register tables)
@@ -79,14 +81,40 @@ def _validate_production_config():
         raise RuntimeError("Invalid production configuration: " + "; ".join(problems))
 
 
+@contextmanager
+def _schema_init_lock():
+    """Serialize first-run schema/seed work across concurrent serverless cold starts.
+
+    Postgres DDL is not safe to run simultaneously (CREATE TABLE races raise
+    duplicate pg_type errors). A session-level advisory lock keeps startup
+    idempotent without adding an external migration step.
+    """
+    if not settings.database_url.startswith("postgresql"):
+        yield
+        return
+    key = 0x59414144  # "YAAD"
+    with engine.connect() as lock_conn:
+        lock_conn.execute(text("SELECT pg_advisory_lock(:key)"), {"key": key})
+        lock_conn.commit()
+        try:
+            yield
+        finally:
+            try:
+                lock_conn.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": key})
+                lock_conn.commit()
+            except Exception:
+                lock_conn.rollback()
+
+
 @app.on_event("startup")
 def startup():
     _validate_production_config()
-    Base.metadata.create_all(engine)
-    _ensure_columns()
-    db = SessionLocal()
-    try: prompts.seed_prompts(db)
-    finally: db.close()
+    with _schema_init_lock():
+        Base.metadata.create_all(engine)
+        _ensure_columns()
+        db = SessionLocal()
+        try: prompts.seed_prompts(db)
+        finally: db.close()
 
 @app.get("/health")
 def health():
