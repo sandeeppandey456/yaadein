@@ -236,3 +236,13 @@ export const getNotifications = () => apiJson("/notifications");
 export const markNotificationsRead = () => post("/notifications/read-all");
 export const nextQuestion = (storytellerId: string) =>
   apiJson(`/prompts/next?storyteller_id=${storytellerId}`);
+
+// ---- original answers, transcripts, journey progress
+export const getChapterAnswers = (chapterId: string) =>
+  apiJson(`/chapters/${chapterId}/answers`, {}, 60000);
+export async function answerAudioUrl(chapterId: string, recordingId: string) {
+  const r = await apiFetch(`/chapters/${chapterId}/answers/${recordingId}/audio`, {}, 120000);
+  return URL.createObjectURL(await r.blob());
+}
+export const getJourneyProgress = (storytellerId: string) =>
+  apiJson(`/storytellers/${storytellerId}/journey`, {}, 60000);

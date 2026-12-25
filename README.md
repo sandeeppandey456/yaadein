@@ -254,3 +254,12 @@ narration is invalidated on update. UI: chapter page → "Update this chapter".
 - 📲 Mobile push notifications + offline recording queue; EAS store builds
 - 🎧 M4B audiobook with chapter markers; print order integration with an Indian printer
 - 🌐 Translate the full 45-question bank; per-storyteller language for narration
+
+## Your answers, per question
+- Chapter page: **Your recorded answer(s)** — listen to the original voice for
+  every round (original + later additions, with dates), transcript expandable
+  under each recording (`GET /chapters/{id}/answers` + authenticated audio).
+- Journey: real answered state when logged in (`GET /storytellers/{id}/journey`);
+  each question shows ✅ Answered / ○ Not answered yet with **Add answer**
+  (record or write more, merged into the chapter), **Update answer**
+  (edit/re-record + regenerate), Read chapter, and Listen/transcript actions.

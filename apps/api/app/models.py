@@ -52,6 +52,7 @@ class Recording(Base):
     storyteller_id: Mapped[str] = mapped_column(ForeignKey("storytellers.id"), index=True)
     prompt_session_id: Mapped[str | None] = mapped_column(ForeignKey("prompt_sessions.id"), nullable=True)
     prompt_id: Mapped[str | None] = mapped_column(ForeignKey("prompts.id"), nullable=True, index=True)
+    chapter_id: Mapped[str | None] = mapped_column(String, nullable=True, index=True)  # chapter this answer belongs to (plain id, set on create/append)
     storage_key: Mapped[str] = mapped_column(String)
     mime_type: Mapped[str] = mapped_column(String, default="audio/webm")
     duration_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)

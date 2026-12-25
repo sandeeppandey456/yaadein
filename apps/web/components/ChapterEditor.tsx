@@ -4,6 +4,7 @@ import Link from "next/link";
 import ListenButton from "@/components/ListenButton";
 import Comments from "@/components/Comments";
 import ChapterExtras from "@/components/ChapterExtras";
+import ChapterAnswers from "@/components/ChapterAnswers";
 import ShareButtons from "@/components/ShareButtons";
 import { chapterShareText } from "@/lib/share";
 import { DEMO_CHAPTERS, STAGES } from "@/lib/demo";
@@ -88,8 +89,10 @@ export default function ChapterEditor({ id }: { id: string }) {
         <ShareButtons text={chapterShareText(chapter.title, chapter.summary || "")} title={chapter.title} />
       </div>
 
-      <section className="card" style={{ maxWidth: 760, margin: "30px auto" }}>
-        <h3>✏️ Update this chapter</h3>
+      {live && <ChapterAnswers chapterId={chapter.id} />}
+
+      <section id="update" className="card" style={{ maxWidth: 760, margin: "30px auto" }}>
+        <h3>✏️ Add or update your answer</h3>
         {!live ? (
           <p>Chapters can be updated any time — edit the answer or add a detail and the
             chapter is rewritten in the storyteller&apos;s voice.{" "}
@@ -111,6 +114,12 @@ export default function ChapterEditor({ id }: { id: string }) {
             </button>
 
             <h3 style={{ marginTop: 30 }}>➕ Add more to this story</h3>
+            <p style={{ color: "var(--muted)" }}>Missed a detail in the first or second go?
+              Record another answer — it is woven into this chapter, and every
+              recording stays listenable above with its transcript.</p>
+            <p><Link href={`/record?chapter_id=${chapter.id}${(chapter as any).prompt_id ? `&prompt_id=${(chapter as any).prompt_id}` : ""}&prompt=${encodeURIComponent("Add more to: " + chapter.title)}`}
+              className="btn">🎙️ Record an additional answer</Link></p>
+            <label>…or write the additional answer</label>
             <textarea rows={4} value={extra} onChange={e => setExtra(e.target.value)}
               placeholder="Remembered something else? Add it here and it will be woven into the chapter."
               style={{ width: "100%", fontFamily: "inherit", fontSize: 16, padding: 12,

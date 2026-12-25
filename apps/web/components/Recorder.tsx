@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { isLoggedIn, ensureStoryteller, uploadRecording, transcribe,
-         chapterFromRecording, appendChapterRecording, followups } from "@/lib/api";
+         chapterFromRecording, appendChapterRecording, appendChapterAnswer, followups } from "@/lib/api";
 import { savePending } from "@/lib/pending";
 
 /** Recording studio.
@@ -11,14 +11,15 @@ import { savePending } from "@/lib/pending";
  *  into the SAME chapter via /chapters/{id}/answers.
  *  Logged out: the audio is saved on this device (IndexedDB) and uploaded
  *  automatically after login — it is never silently lost. */
-export default function Recorder({ question, hindi, promptId, familyQuestionId }:
-  { question: string; hindi?: string; promptId?: string; familyQuestionId?: string }) {
+export default function Recorder({ question, hindi, promptId, familyQuestionId, chapterId }:
+  { question: string; hindi?: string; promptId?: string; familyQuestionId?: string; chapterId?: string }) {
   const [state, setState] = useState<"idle" | "recording" | "done" | "working" | "saved" | "followup">("idle");
   const [url, setUrl] = useState(""); const [seconds, setSeconds] = useState(0);
   const [currentQ, setCurrentQ] = useState(question);
   const [chapter, setChapter] = useState<any>(null);
   const [followUp, setFollowUp] = useState(""); const [note, setNote] = useState("");
   const [answeringFollowUp, setAnsweringFollowUp] = useState(false);
+  const [written, setWritten] = useState("");
   const blobRef = useRef<Blob | null>(null);
   const recRef = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]); const timer = useRef<any>(null);
@@ -65,6 +66,14 @@ export default function Recorder({ question, hindi, promptId, familyQuestionId }
                                         answeringFollowUp ? undefined : promptId);
       setNote("Listening and transcribing…");
       const tr = await transcribe(rec.id);
+      if (chapterId) {
+        setNote("Weaving your new answer into the chapter…");
+        const merged = await appendChapterRecording(chapterId, rec.id,
+          "Additional answer to this question, recorded later — weave in the new details.");
+        setChapter(merged);
+        setNote("Added — your chapter now includes this answer too. You can add more any time.");
+        setState("followup"); return;
+      }
       if (answeringFollowUp && chapter?.id) {
         setNote("Weaving your answer into the chapter…");
         const merged = await appendChapterRecording(chapter.id, rec.id,
@@ -89,6 +98,16 @@ export default function Recorder({ question, hindi, promptId, familyQuestionId }
       setState("saved");
     }
   }
+  async function addWritten() {
+    if (!chapterId || !written.trim()) return;
+    setState("working"); setNote("Weaving your written answer into the chapter…");
+    try {
+      const merged = await appendChapterAnswer(chapterId, written.trim());
+      setChapter(merged); setWritten("");
+      setNote("Added — your chapter now includes this answer too.");
+      setState("followup");
+    } catch (e: any) { setNote(e?.message || "Could not add that answer."); setState("idle"); }
+  }
   function answerFollowUp() {
     setCurrentQ(followUp); setAnsweringFollowUp(true);
     setUrl(""); blobRef.current = null; setState("idle");
@@ -101,11 +120,22 @@ export default function Recorder({ question, hindi, promptId, familyQuestionId }
       {hindi && currentQ === question && <p className="hi">{hindi}</p>}
       <p className="followups">Follow-ups we may ask: What happened next? · Who else was there? · Why does this memory stay with you?</p>
 
+      {chapterId && state === "idle" && <p className="badge">➕ Adding to your existing chapter — new details will be woven in, nothing is replaced</p>}
       {state === "idle" && <><button className="recbtn" onClick={start} aria-label="Start recording">🎙️</button>
         <p>Tap to start telling your story</p>
         {!isLoggedIn() && <p style={{ color: "var(--muted)" }}>
           No account yet? Record anyway — we&apos;ll keep it safe on this device and
           turn it into a chapter as soon as you <Link href="/login?next=/record" style={{ color: "var(--accent)" }}>log in</Link>.</p>}</>}
+      {chapterId && state === "idle" && isLoggedIn() && (
+        <div style={{ marginTop: 22, textAlign: "left" }}>
+          <label>…or add a written answer</label>
+          <textarea rows={4} value={written} onChange={e => setWritten(e.target.value)}
+            placeholder="Remembered something you missed the first time? Write it here."
+            style={{ width: "100%", fontFamily: "inherit", fontSize: 16, padding: 12,
+                     border: "1px solid var(--line)", borderRadius: 10, margin: "6px 0 12px" }} />
+          <button className="btn secondary" disabled={!written.trim()} onClick={addWritten}>
+            ➕ Add written answer to chapter</button>
+        </div>)}
       {state === "recording" && <><div className="wave on">{Array.from({ length: 28 }).map((_, i) =>
         <span key={i} style={{ animationDelay: `${(i % 7) * 0.12}s` }} />)}</div>
         <button className="recbtn recording" onClick={stop} aria-label="Stop recording">⏹</button>
@@ -113,7 +143,7 @@ export default function Recorder({ question, hindi, promptId, familyQuestionId }
       {state === "done" && <>
         <p>Listen back before we turn it into a chapter:</p>
         <audio controls src={url} style={{ width: "100%", margin: "14px 0" }} />
-        <button className="btn" onClick={createChapter}>✨ Create my chapter</button>{" "}
+        <button className="btn" onClick={createChapter}>{chapterId ? "➕ Add this answer to my chapter" : "✨ Create my chapter"}</button>{" "}
         <button className="btn secondary" onClick={() => { setState("idle"); setUrl(""); }}>Record again</button></>}
       {state === "working" && <p style={{ fontSize: 20 }}>{note}</p>}
       {state === "followup" && <>

@@ -26,7 +26,7 @@ def _ensure_columns():
               "prompts": {"translations": "JSON DEFAULT '{}'"},
               "users": {"google_sub": "VARCHAR"},
               "storytellers": {"whatsapp_phone": "VARCHAR DEFAULT ''"},
-              "recordings": {"prompt_id": "VARCHAR"},
+              "recordings": {"prompt_id": "VARCHAR", "chapter_id": "VARCHAR"},
               "chapters": {"source_text": "TEXT DEFAULT ''", "family_question_id": "VARCHAR",
                            "audio_share_token": "VARCHAR", "audio_share_enabled": "BOOLEAN DEFAULT FALSE"},
               "family_questions": {"asked_at": "TIMESTAMP", "answered_chapter_id": "VARCHAR"},

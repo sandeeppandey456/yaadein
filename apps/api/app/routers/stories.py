@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
-from fastapi.responses import PlainTextResponse, HTMLResponse
+from fastapi.responses import PlainTextResponse, HTMLResponse, Response
 from sqlalchemy.orm import Session
 from ..db import get_db
 from .. import models, schemas
@@ -21,9 +21,11 @@ def chapter_dict(c, db=None):
     "has_original_audio": bool(c.recording_id),
     "audio_share_enabled": bool(c.audio_share_enabled),
     "source_text": c.source_text or "",
+    "created_at": c.created_at.isoformat() if c.created_at else None,
     "updated_at": c.updated_at.isoformat() if c.updated_at else None}
     if db is not None:
         d["version"] = db.query(models.ChapterVersion).filter_by(chapter_id=c.id).count()
+        d["recordings_count"] = len(chapter_recordings(db, c))
         d["photos"] = [{"id": ph.id, "caption": ph.caption}
                        for ph in db.query(models.Photo).filter_by(chapter_id=c.id)
                                      .order_by(models.Photo.created_at)]
@@ -123,6 +125,10 @@ def _make_chapter(db, st, transcript_text, prompt_id, stage, recording_id=None, 
                         body_markdown=written["body_markdown"], summary=written.get("summary", ""),
                         source_text=transcript_text, sort_order=count)
     db.add(ch); db.commit(); db.refresh(ch)
+    if recording_id:
+        rec = db.get(models.Recording, recording_id)
+        if rec:
+            rec.chapter_id = ch.id; db.commit()
     _snapshot(db, ch, "Original chapter")
     if prompt_id:  # mark the guided question answered so it never repeats
         sess = (db.query(models.PromptSession)
@@ -211,6 +217,9 @@ def append_answer(chapter_id: str, body: schemas.ChapterAnswerIn, db: Session = 
                                   language=result["language"], provider=result["provider"])
             db.add(t); db.commit()
         new_text = (new_text + "\n\n" + t.text).strip() if new_text else t.text
+        rec.chapter_id = c.id
+        if not rec.prompt_id and c.prompt_id: rec.prompt_id = c.prompt_id
+        db.commit()
     if not new_text: raise HTTPException(400, "Provide text or a recording_id")
     merged = ((c.source_text or "").strip() + "\n\n" + new_text).strip()
     _regenerate(db, c, st, user, merged,
@@ -243,6 +252,79 @@ def restore_version(chapter_id: str, version: int, db: Session = Depends(get_db)
     db.commit(); db.refresh(c)
     _snapshot(db, c, f"Restored version {version}")
     return chapter_dict(c, db)
+
+
+def chapter_recordings(db, c):
+    """All recordings that are answers to this chapter/question, oldest first.
+    Includes legacy rows: the chapter's original recording, recordings linked
+    via chapter_id (append/follow-up rounds), and recordings for the same
+    prompt+storyteller made before chapter linking existed."""
+    seen, out = set(), []
+    q = db.query(models.Recording).filter_by(storyteller_id=c.storyteller_id)
+    rows = q.all()
+    for r in rows:
+        if (r.chapter_id == c.id or r.id == c.recording_id
+                or (c.prompt_id and r.prompt_id == c.prompt_id)):
+            if r.id not in seen:
+                seen.add(r.id); out.append(r)
+    return sorted(out, key=lambda r: r.created_at or r.id)
+
+def _answer_dict(db, c, r, idx):
+    t = (db.query(models.Transcript).filter_by(recording_id=r.id)
+           .order_by(models.Transcript.created_at.desc()).first())
+    return {"recording_id": r.id, "round": idx + 1,
+            "is_original": r.id == c.recording_id or idx == 0,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+            "duration_seconds": r.duration_seconds, "mime_type": r.mime_type,
+            "transcript": t.text if t else "",
+            "transcript_provider": t.provider if t else None,
+            "audio_path": f"/chapters/{c.id}/answers/{r.id}/audio"}
+
+@router.get("/chapters/{chapter_id}/answers")
+def list_chapter_answers(chapter_id: str, db: Session = Depends(get_db), user=Depends(current_user)):
+    """Original recorded answer(s) + transcript for each round (owner/family)."""
+    from .access import chapter_access
+    c, st, role = chapter_access(db, user, chapter_id)
+    recs = chapter_recordings(db, c)
+    prompt = db.get(models.Prompt, c.prompt_id) if c.prompt_id else None
+    return {"chapter_id": c.id, "prompt_id": c.prompt_id,
+            "question": prompt.question_en if prompt else "",
+            "role": role, "source_text": c.source_text or "",
+            "answers": [_answer_dict(db, c, r, i) for i, r in enumerate(recs)]}
+
+@router.get("/chapters/{chapter_id}/answers/{recording_id}/audio")
+def chapter_answer_audio(chapter_id: str, recording_id: str, db: Session = Depends(get_db), user=Depends(current_user)):
+    from .access import chapter_access
+    c, st, role = chapter_access(db, user, chapter_id)
+    rec = next((r for r in chapter_recordings(db, c) if r.id == recording_id), None)
+    if not rec: raise HTTPException(404, "Recording not found for this chapter")
+    return Response(storage.get(rec.storage_key), media_type=rec.mime_type,
+                    headers={"Cache-Control": "private, max-age=3600"})
+
+@router.get("/storytellers/{storyteller_id}/journey")
+def journey_progress(storyteller_id: str, db: Session = Depends(get_db), user=Depends(current_user)):
+    """Real answered state per guided question for this storyteller."""
+    st = own_storyteller(db, user, storyteller_id)
+    chapters = (db.query(models.Chapter).filter_by(storyteller_id=st.id)
+                  .order_by(models.Chapter.created_at).all())
+    by_prompt = {}
+    for c in chapters:
+        if c.prompt_id and c.prompt_id not in by_prompt:
+            by_prompt[c.prompt_id] = c
+    progress = {}
+    for p in db.query(models.Prompt).all():
+        c = by_prompt.get(p.id)
+        recs = chapter_recordings(db, c) if c else [
+            r for r in db.query(models.Recording)
+                .filter_by(storyteller_id=st.id, prompt_id=p.id).all()]
+        progress[p.id] = {
+            "answered": bool(c), "chapter_id": c.id if c else None,
+            "chapter_title": c.title if c else None,
+            "answers_count": len(recs),
+            "updated_at": c.updated_at.isoformat() if c and c.updated_at else None}
+    return {"storyteller_id": st.id,
+            "answered_count": sum(1 for v in progress.values() if v["answered"]),
+            "total": len(progress), "progress": progress}
 
 @router.delete("/chapters/{chapter_id}")
 def delete_chapter(chapter_id: str, db: Session = Depends(get_db), user=Depends(current_user)):
