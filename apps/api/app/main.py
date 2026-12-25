@@ -1,4 +1,5 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from .config import settings
 from .db import Base, engine, SessionLocal
@@ -7,6 +8,14 @@ from .routers import auth, prompts, stories, voice, providers, family, weekly, e
 
 app = FastAPI(title="Yaadein API", version="0.1.0",
               description="Life stories in your own voice: guided prompts -> recording -> transcript -> chapter -> narration.")
+from .providers.chapter_writer import LLMUnavailable
+@app.exception_handler(LLMUnavailable)
+async def llm_unavailable(request: Request, exc: LLMUnavailable):
+    # Recording/transcript are already saved; tell the user to retry rather
+    # than silently saving a copy-pasted transcript as the chapter.
+    return JSONResponse(status_code=502, content={"detail":
+        "Chapter writing failed — all AI providers are unavailable right now. "
+        "Your recording and transcript are saved; please try creating the chapter again in a few minutes."})
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins.split(","),
                    allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
@@ -52,8 +61,8 @@ def startup():
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "yaadein-api",
-            "providers": {"transcription": "openai-whisper" if settings.openai_api_key else "mock",
-                          "chapter_writer": "openai" if settings.openai_api_key else ("anthropic" if settings.anthropic_api_key else "mock"),
+            "providers": {"transcription": __import__("os").getenv("STT_PROVIDER", "mock"),
+                          "chapter_writer": __import__("os").getenv("LLM_PROVIDER", "mock"),
                           "voice": "elevenlabs" if settings.elevenlabs_api_key else "mock",
                           "storage": "s3" if settings.s3_bucket else "local"}}
 

@@ -22,8 +22,11 @@ const paras = (c: Chapter) =>
   c.body ?? String(c.body_markdown || "").split("\n\n").filter(Boolean);
 
 export default function ChapterEditor({ id }: { id: string }) {
+  const isDemoId = id.startsWith("demo");
   const demo = DEMO_CHAPTERS.find(c => c.id === id) ?? DEMO_CHAPTERS[0];
   const [chapter, setChapter] = useState<Chapter>(demo as Chapter);
+  const [loadState, setLoadState] = useState<"demo" | "loading" | "live" | "error">(
+    isDemoId ? "demo" : "loading");
   const [live, setLive] = useState(false);
   const [answer, setAnswer] = useState("");
   const [instruction, setInstruction] = useState("");
@@ -38,11 +41,13 @@ export default function ChapterEditor({ id }: { id: string }) {
   };
 
   useEffect(() => {
-    if (!isLoggedIn()) return;
+    if (isDemoId) return;
+    if (!isLoggedIn()) { setLoadState("error"); return; }
     getChapter(id)
-      .then(c => { setChapter(c); setLive(true); setAnswer(c.source_text || ""); loadVersions(c.id); })
-      .catch(() => setMsg("Showing the demo chapter — log in with the account that owns this story to edit it."));
-  }, [id]);
+      .then(c => { setChapter(c); setLive(true); setLoadState("live");
+                   setAnswer(c.source_text || ""); loadVersions(c.id); })
+      .catch(() => setLoadState("error"));  // never substitute a demo chapter
+  }, [id, isDemoId]);
 
   const run = async (label: string, fn: () => Promise<Chapter>, done: string) => {
     setBusy(label); setErr(""); setMsg("");
@@ -57,10 +62,19 @@ export default function ChapterEditor({ id }: { id: string }) {
 
   const stage = STAGES.find(s => s.key === chapter.stage);
   const idx = DEMO_CHAPTERS.findIndex(c => c.id === demo.id);
-  const next = DEMO_CHAPTERS[idx + 1];
+  const next = loadState === "demo" ? DEMO_CHAPTERS[idx + 1] : undefined;
 
+  if (loadState === "loading") return <main><p className="sub">Opening your chapter…</p></main>;
+  if (loadState === "error") return (
+    <main><div className="card" style={{ maxWidth: 640, margin: "40px auto", textAlign: "center" }}>
+      <h3>We couldn&apos;t open this chapter</h3>
+      <p>It may belong to another account, or the connection hiccuped. Your stories are safe.</p>
+      <p style={{ marginTop: 14 }}><Link href="/dashboard" className="btn">← My chapters</Link>{" "}
+      <Link href="/login" className="btn secondary">Log in</Link></p>
+    </div></main>);
   return (
     <main>
+      {loadState === "demo" && <p className="sub">📖 Sample chapter — log in to read your own.</p>}
       <article className="chapter">
         <div className="stage-label">
           {stage?.icon} {stage?.label}{live && chapter.version ? ` · Version ${chapter.version}` : ""}

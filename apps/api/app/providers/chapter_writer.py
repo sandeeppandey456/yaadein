@@ -1,7 +1,12 @@
 """Chapter writer + follow-up generation via the provider registry.
 Generic OpenAI-compatible adapter covers OpenAI/OpenRouter/Gemini/Grok/Groq/Together/
 Cerebras/Mistral/Ollama; Anthropic uses its native API; mock is deterministic."""
-import json, re, httpx
+import json, logging, re, httpx
+log = logging.getLogger(__name__)
+
+class LLMUnavailable(RuntimeError):
+    """All configured real LLM providers failed. Callers must surface this
+    (502) instead of silently saving a copy-pasted transcript as a chapter."""
 from . import registry
 
 SYSTEM = ("You are a memoir editor. Rewrite the spoken transcript into a publish-worthy book chapter. "
@@ -23,30 +28,42 @@ def _mock(transcript, prompt_question):
             "body_markdown": "\n\n".join(paras), "provider": "mock", "model": "mock"}
 
 def _llm_chat(system, user, provider=None, model=None):
-    pid, key, base, mdl = registry.resolve_llm(provider, model)
-    if pid == "mock": return None, pid, mdl
-    with httpx.Client(timeout=120) as c:
-        if pid == "anthropic":
-            r = c.post("https://api.anthropic.com/v1/messages",
-                       headers={"x-api-key": key, "anthropic-version": "2023-06-01"},
-                       json={"model": mdl, "max_tokens": 2000, "system": system,
-                             "messages": [{"role": "user", "content": user}]})
-            r.raise_for_status(); return r.json()["content"][0]["text"], pid, mdl
-        headers = {"Authorization": f"Bearer {key}"} if key else {}
-        r = c.post(f"{base}/chat/completions", headers=headers,
-                   json={"model": mdl, "messages": [{"role": "system", "content": system},
-                                                     {"role": "user", "content": user}]})
-        r.raise_for_status(); return r.json()["choices"][0]["message"]["content"], pid, mdl
+    """Try each configured provider in order; log provider+model+error and
+    fall through on 404/5xx/timeout/bad JSON. Returns (text, pid, model),
+    (None, "mock", "mock") only when no real provider is configured.
+    Raises LLMUnavailable if real providers are configured but all fail."""
+    candidates = registry.llm_candidates(provider, model)
+    errors = []
+    for pid, key, base, mdl in candidates:
+        if pid == "mock":
+            return None, pid, mdl
+        try:
+            with httpx.Client(timeout=120) as c:
+                if pid == "anthropic":
+                    r = c.post("https://api.anthropic.com/v1/messages",
+                               headers={"x-api-key": key, "anthropic-version": "2023-06-01"},
+                               json={"model": mdl, "max_tokens": 2000, "system": system,
+                                     "messages": [{"role": "user", "content": user}]})
+                    r.raise_for_status(); return r.json()["content"][0]["text"], pid, mdl
+                headers = {"Authorization": f"Bearer {key}"} if key else {}
+                r = c.post(f"{base}/chat/completions", headers=headers,
+                           json={"model": mdl, "messages": [{"role": "system", "content": system},
+                                                             {"role": "user", "content": user}]})
+                r.raise_for_status()
+                return r.json()["choices"][0]["message"]["content"], pid, mdl
+        except Exception as e:
+            errors.append(f"{pid}/{mdl}: {e}")
+            log.warning("LLM provider failed provider=%s model=%s error=%s", pid, mdl, e)
+    raise LLMUnavailable("All configured LLM providers failed: " + "; ".join(errors))
+
+def _parse(text):
+    return json.loads(re.search(r"\{.*\}", text, re.S).group(0))
 
 def write_chapter(transcript, prompt_question, storyteller_name="", provider=None, model=None):
     user = f"Storyteller: {storyteller_name}\nGuided question: {prompt_question}\n\nTranscript:\n{transcript}"
-    try:
-        text, pid, mdl = _llm_chat(SYSTEM, user, provider, model)
-        if text:
-            d = json.loads(re.search(r"\{.*\}", text, re.S).group(0))
-            return {**d, "provider": pid, "model": mdl}
-    except Exception:
-        pass
+    text, pid, mdl = _llm_chat(SYSTEM, user, provider, model)  # may raise LLMUnavailable
+    if text:
+        return {**_parse(text), "provider": pid, "model": mdl}
     return _mock(transcript, prompt_question)
 
 def generate_followups(transcript, prompt_question, provider=None, model=None):
@@ -56,10 +73,9 @@ def generate_followups(transcript, prompt_question, provider=None, model=None):
             "Given a memoir answer, return JSON {\"follow_ups\": [3 short, warm, specific follow-up questions]}",
             f"Question: {prompt_question}\nAnswer: {transcript}", provider, model)
         if text:
-            return {"follow_ups": json.loads(re.search(r"\{.*\}", text, re.S).group(0))["follow_ups"],
-                    "provider": pid, "model": mdl}
-    except Exception:
-        pass
+            return {"follow_ups": _parse(text)["follow_ups"], "provider": pid, "model": mdl}
+    except Exception as e:
+        log.warning("follow-up generation failed, using generic probes: %s", e)
     return {"follow_ups": ["What happened next?", "Who else was there, and what did they say?",
                            "Why does this memory still stay with you?"], "provider": "mock", "model": "mock"}
 
@@ -93,11 +109,7 @@ def update_chapter(current, source_text, instruction="", prompt_question="",
             f"Editor instruction: {instruction or 'Update the chapter to match the revised answer.'}\n\n"
             f"Current chapter title: {current.get('title','')}\nCurrent chapter:\n{current.get('body_markdown','')}\n\n"
             f"Revised / additional answer:\n{source_text or '(no new answer — apply the instruction to the current chapter)'}")
-    try:
-        text, pid, mdl = _llm_chat(UPDATE_SYSTEM, user, provider, model)
-        if text:
-            d = json.loads(re.search(r"\{.*\}", text, re.S).group(0))
-            return {**d, "provider": pid, "model": mdl}
-    except Exception:
-        pass
+    text, pid, mdl = _llm_chat(UPDATE_SYSTEM, user, provider, model)  # may raise LLMUnavailable
+    if text:
+        return {**_parse(text), "provider": pid, "model": mdl}
     return _mock_update(current, source_text, instruction)

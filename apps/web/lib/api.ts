@@ -94,7 +94,8 @@ export async function flushPendingRecordings() {
   return chapters;
 }
 export const transcribe = (recordingId: string) => post(`/recordings/${recordingId}/transcribe`);
-export const chapterFromRecording = (recordingId: string) => post(`/chapters/from-recording/${recordingId}`);
+export const chapterFromRecording = (recordingId: string) =>
+  apiJson(`/chapters/from-recording/${recordingId}`, { method: "POST" }, 180000);
 export const followups = (transcript: string, prompt_question: string) =>
   post("/prompts/followups", { transcript, prompt_question });
 
@@ -103,12 +104,24 @@ export async function getPrompts(language?: string) {
   const q = language ? `?language=${language}` : "";
   return (await tryFetch(`/prompts${q}`)) ?? DEMO_PROMPTS;
 }
+const withBody = (rows: any[]) =>
+  rows.map((c: any) => ({ ...c, body: String(c.body_markdown || "").split("\n\n").filter(Boolean) }));
+/** Real chapters only. Logged in: never silently substitute demo chapters —
+ *  a slow cold start previously timed out at 4s and the user saw demo data
+ *  instead of their own chapter. Throws on failure so UI can show an error. */
 export async function getChapters(storytellerId?: string) {
-  if (isLoggedIn() && storytellerId) {
-    const rows = await tryFetch(`/chapters?storyteller_id=${storytellerId}`);
-    if (rows) return rows.map((c: any) => ({ ...c, body: String(c.body_markdown || "").split("\n\n") }));
-  }
-  return DEMO_CHAPTERS;
+  if (!isLoggedIn()) return DEMO_CHAPTERS;
+  if (!storytellerId) return getAllMyChapters();
+  return withBody(await apiJson(`/chapters?storyteller_id=${storytellerId}`, {}, 60000));
+}
+/** Chapters across ALL of the user's storytellers (recording may have used
+ *  any of them; showing only storytellers[0] hid real chapters). */
+export async function getAllMyChapters() {
+  const sts = await getStorytellers();
+  const lists = await Promise.all((sts || []).map((st: any) =>
+    apiJson(`/chapters?storyteller_id=${st.id}`, {}, 60000).catch(() => [])));
+  return withBody(lists.flat()).sort((a: any, b: any) =>
+    String(a.created_at || "").localeCompare(String(b.created_at || "")));
 }
 export const backendHealth = () => tryFetch("/health");
 

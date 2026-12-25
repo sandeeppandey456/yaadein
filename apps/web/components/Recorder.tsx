@@ -125,6 +125,7 @@ export default function Recorder({ question, hindi, promptId, familyQuestionId }
           <p className="q" style={{ fontSize: 24 }}>{followUp}</p>
           <button className="btn" onClick={answerFollowUp}>🎙️ Answer this too</button>
           <p style={{ color: "var(--muted)" }}>Your answer will be woven into this same chapter.</p></div>}
+        {chapter?.id && <Link href={`/chapter/${chapter.id}`} className="btn">Read my chapter →</Link>}{" "}
         <Link href="/book" className="btn secondary">Open my book →</Link></>}
       {state === "saved" && <>
         <p style={{ fontSize: 20 }}>💾 Your recording is saved — not lost.</p>

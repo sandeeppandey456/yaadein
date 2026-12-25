@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { getStorytellers, getChapters, isLoggedIn, photoObjectUrl } from "@/lib/api";
+import { getAllMyChapters, isLoggedIn, photoObjectUrl } from "@/lib/api";
+import Link from "next/link";
 import { DEMO_CHAPTERS, STAGES } from "@/lib/demo";
 import ListenButton from "./ListenButton";
 
@@ -20,24 +21,24 @@ function buildPages(chapters: any[]): Page[] {
 }
 
 export default function BookSpread() {
-  const [chapters, setChapters] = useState<any[]>(DEMO_CHAPTERS);
+  const loggedIn = typeof window !== "undefined" && isLoggedIn();
+  const [chapters, setChapters] = useState<any[]>(loggedIn ? [] : DEMO_CHAPTERS);
+  const [status, setStatus] = useState<"demo" | "loading" | "live" | "empty" | "error">(
+    loggedIn ? "loading" : "demo");
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!isLoggedIn()) return;
-    getStorytellers()
-      .then(async sts => {
-        if (!sts?.length) return;
-        const rows = await getChapters(sts[0].id);
-        if (rows?.length && rows[0].storyteller_id) {
-          setChapters(rows);
-          rows.forEach((c: any) => {
-            const ph = c.photos?.[0];
-            if (ph) photoObjectUrl(ph.id)
-              .then(u => setPhotoUrls(prev => ({ ...prev, [c.id]: u }))).catch(() => {});
-          });
-        }
+    getAllMyChapters()
+      .then(rows => {
+        setChapters(rows);
+        setStatus(rows.length ? "live" : "empty");
+        rows.forEach((c: any) => {
+          const ph = c.photos?.[0];
+          if (ph) photoObjectUrl(ph.id)
+            .then(u => setPhotoUrls(prev => ({ ...prev, [c.id]: u }))).catch(() => {});
+        });
       })
-      .catch(() => {});
+      .catch(() => setStatus("error"));
   }, []);
   const pages = useMemo(() => buildPages(chapters), [chapters]);
   const [spread, setSpread] = useState(0); // index of left page
@@ -96,8 +97,21 @@ export default function BookSpread() {
       </div>);
   }
 
+  if (status === "loading") return <p className="sub">Opening your book…</p>;
+  if (status === "empty") return (
+    <div className="card" style={{ maxWidth: 640, margin: "30px auto", textAlign: "center" }}>
+      <div className="icon">📖</div><h3>Your book is waiting for its first chapter</h3>
+      <p>Record one memory and it will appear here as a real chapter.</p>
+      <p style={{ marginTop: 14 }}><Link href="/record" className="btn">🎙️ Record your first story</Link></p>
+    </div>);
+  if (status === "error") return (
+    <div className="card" style={{ maxWidth: 640, margin: "30px auto", textAlign: "center" }}>
+      <h3>We couldn&apos;t load your chapters</h3>
+      <p>Your stories are safe — this is a connection hiccup. Please refresh in a moment.</p>
+    </div>);
   return (
     <div>
+      {status === "demo" && <p className="sub">📖 Sample book — <Link href="/login">log in</Link> to see your own chapters.</p>}
       <div className={`book ${flipping ? "flipping" : ""}`}>
         {renderPage(pages[spread], spread + 1, "left")}
         <div className="spine" />
