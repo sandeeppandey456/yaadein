@@ -8,9 +8,10 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, R
 from sqlalchemy.orm import Session
 from ..config import settings
 from ..db import get_db
-from .. import models, schemas
+from .. import models, schemas, narration
 from ..security import current_user
 from ..providers import storage, transcription
+from ..providers.voice import VoiceProviderError
 from .access import chapter_access
 from .stories import _make_chapter, chapter_dict, own_storyteller
 
@@ -301,7 +302,11 @@ def original_audio(chapter_id: str, db: Session = Depends(get_db), user=Depends(
 @router.post("/chapters/{chapter_id}/audio-share")
 def set_audio_share(chapter_id: str, body: schemas.AudioShareIn,
                     db: Session = Depends(get_db), user=Depends(current_user)):
-    """Owner consent switch for public original-audio listening (QR codes)."""
+    """Owner consent switch for public QR listening links.
+
+    Enabling the link lets the printed QR code play the chapter narrated in the
+    storyteller's own cloned voice (with the original recording as a fallback
+    when cloning/narration is unavailable)."""
     c, st, role = chapter_access(db, user, chapter_id)
     if role != "owner":
         raise HTTPException(403, "Only the book owner can share chapter audio")
@@ -325,6 +330,7 @@ def public_chapter_info(share_token: str, request: Request, db: Session = Depend
     return {"title": c.title, "summary": c.summary,
             "storyteller_name": st.display_name if st else "",
             "has_original_audio": bool(c.recording_id),
+            "has_audio": bool(c.recording_id or c.audio_key),
             "audio_url": f"/public/chapters/{share_token}/audio"}
 
 @router.get("/public/chapters/{share_token}/audio")
@@ -334,10 +340,19 @@ def public_chapter_audio(share_token: str, request: Request, db: Session = Depen
          .filter_by(audio_share_token=share_token, audio_share_enabled=True).first())
     if not c:
         raise HTTPException(404, "This listening link is not available")
+    # Printed-book QR: play the chapter narrated in the storyteller's cloned voice.
+    try:
+        audio, mime = narration.get_or_create_narration(
+            db, c, allow_auto=True, fallback_preset=False)
+        return Response(audio, media_type=mime,
+                        headers={"Cache-Control": "public, max-age=3600"})
+    except VoiceProviderError as e:
+        log.warning("QR narration failed for chapter %s, falling back to original audio: %s", c.id, e)
     rec = _original_recording(db, c)
     if not rec:
-        raise HTTPException(404, "No original recording for this chapter")
-    return Response(storage.get(rec.storage_key), media_type=rec.mime_type)
+        raise HTTPException(404, "No narration or recording available for this chapter")
+    return Response(storage.get(rec.storage_key), media_type=rec.mime_type,
+                    headers={"Cache-Control": "public, max-age=3600"})
 
 # ------------------------------------------------------------- story card
 @router.get("/chapters/{chapter_id}/card.png")

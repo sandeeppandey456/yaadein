@@ -161,6 +161,8 @@ export default function Recorder({ question, hindi, promptId, familyQuestionId, 
       {chapterId && state === "idle" && <p className="badge">➕ Adding to your existing chapter — new details will be woven in, nothing is replaced</p>}
       {state === "idle" && <><button className="recbtn" onClick={start} aria-label="Start recording">🎙️</button>
         <p>Tap to start telling your story</p>
+        <p style={{ color: "var(--muted)", fontSize: 14 }}>Your own recordings let Yaadein narrate your chapters
+          and audiobook in your cloned voice. You can manage voice consent in Settings.</p>
         {!authLoading && !loggedIn && <p style={{ color: "var(--muted)" }}>
           No account yet? Record anyway — we&apos;ll keep it safe on this device and
           turn it into a chapter as soon as you <Link href="/login?next=/record" style={{ color: "var(--accent)" }}>log in</Link>.</p>}</>}

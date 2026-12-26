@@ -9,9 +9,10 @@ import io, os, re, shutil, subprocess, tempfile, zipfile
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 from ..db import get_db
-from .. import models
+from .. import models, narration
 from ..security import current_user
-from ..providers import storage, voice as voice_provider
+from ..providers import storage
+from ..providers.voice import VoiceProviderError
 from .access import book_access
 
 router = APIRouter(tags=["exports"])
@@ -175,25 +176,29 @@ def print_cover(book_id: str, db: Session = Depends(get_db), user=Depends(curren
 
 # ---------------------------------------------------------------- audiobook
 def _chapter_audio(db, c):
-    """(bytes, ext) — cached narration, else synthesise if consented, else mock silence."""
-    if c.audio_key:
-        try:
-            return storage.get(c.audio_key), os.path.splitext(c.audio_key)[1] or ".wav"
-        except Exception:
-            pass
-    profile = db.query(models.VoiceProfile).filter_by(storyteller_id=c.storyteller_id).first()
-    if profile and profile.consent_given:
-        audio, mime = voice_provider.synthesise(f"{c.title}. {c.body_markdown}", profile.provider_voice_id)
-        ext = ".wav" if mime == "audio/wav" else ".mp3"
-        c.audio_key = storage.put(audio, suffix=ext); db.commit()
-        return audio, ext
-    return voice_provider._silent_wav(1.0), ".wav"  # placeholder until voice is enrolled
+    """(bytes, ext) - cached narration, else generate in the storyteller's cloned
+    voice (or configured fallback TTS). Never silently emits a 1-second placeholder
+    when a real voice/narration provider is configured."""
+    try:
+        audio, mime = narration.get_or_create_narration(
+            db, c, allow_auto=True, fallback_preset=True)
+    except VoiceProviderError as e:
+        raise HTTPException(502, f"Could not narrate chapter '{c.title}': {e}")
+    ext = ".wav" if "wav" in (mime or "") else ".mp3"
+    return audio, ext
 
 @router.get("/books/{book_id}/audiobook")
 def audiobook(book_id: str, format: str = "zip", db: Session = Depends(get_db), user=Depends(current_user)):
     book, st, chapters = _book_and_chapters(db, user, book_id)
     tracks = [(f"{i + 1:02d}-{_slug(c.title)}", c, *_chapter_audio(db, c)) for i, c in enumerate(chapters)]
     if format == "mp3":
+        if all(ext == ".mp3" for _n, _c, _data, ext in tracks):
+            # MP3 tracks can be joined directly, so audiobook MP3 works on
+            # serverless deployments without an ffmpeg binary.
+            from ..providers.voice import _join_mp3
+            data = _join_mp3([data for _n, _c, data, _ext in tracks])
+            return Response(data, media_type="audio/mpeg",
+                            headers={"Content-Disposition": f'attachment; filename="{_slug(book.title)}-audiobook.mp3"'})
         if not shutil.which("ffmpeg"):
             raise HTTPException(501, "ffmpeg not available on server; use format=zip")
         with tempfile.TemporaryDirectory() as td:
@@ -221,7 +226,8 @@ def audiobook(book_id: str, format: str = "zip", db: Session = Depends(get_db), 
             playlist += [f"#EXTINF:-1,{c.title}", name + ext]
         z.writestr("playlist.m3u", "\n".join(playlist))
         z.writestr("README.txt", f"{book.title}\n{book.subtitle}\n\n"
-                   "Chapter narrations in the storyteller's voice (mock silence until a "
-                   "consented voice profile is enrolled). Play in order, or open playlist.m3u.")
+                   "Chapter narrations in the storyteller's cloned voice "
+                   "(mock placeholder audio appears only when no voice/TTS provider is configured). "
+                   "Play in order, or open playlist.m3u.")
     return Response(buf.getvalue(), media_type="application/zip",
                     headers={"Content-Disposition": f'attachment; filename="{_slug(book.title)}-audiobook.zip"'})

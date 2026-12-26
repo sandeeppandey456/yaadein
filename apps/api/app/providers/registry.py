@@ -36,7 +36,7 @@ TTS_PROVIDERS = {
     "openai-tts": ("OpenAI TTS", "OPENAI_API_KEY", False, "Natural preset voices, no cloning"),
     "cartesia":   ("Cartesia", "CARTESIA_API_KEY", True, "Fast cloning, free tier"),
     "playht":     ("PlayHT", "PLAYHT_API_KEY", True, "Cloning + many voices, free tier"),
-    "sarvam":     ("Sarvam AI (Indian languages)", "SARVAM_API_KEY", False, "Hindi/Indian-language TTS (bulbul), free credits"),
+    "sarvam":     ("Sarvam AI (Indian languages)", "SARVAM_API_KEY", True, "Hindi/Indian-language TTS (bulbul) + instant voice cloning"),
     "piper":      ("Piper (local)", "", False, "Free offline TTS; Hindi voices available"),
     "xtts":       ("Coqui XTTS (local)", "", True, "Free open-source cloning, self-hosted GPU"),
 }

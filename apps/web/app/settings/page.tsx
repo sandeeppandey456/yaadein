@@ -181,7 +181,8 @@ export default function Settings() {
     try {
       await enrolVoice({
         storyteller_id: st.id, consent_given: true, consent_text_version: consentVersion,
-        sample_recording_ids: voiceProfile?.sample_recording_ids || [],
+        // Let the backend use the storyteller's latest recordings as voice samples.
+        sample_recording_ids: [],
       });
       const vp = await getVoiceProfile(st.id).catch(() => null);
       if (vp) setVoiceProfile(vp);
@@ -369,7 +370,11 @@ export default function Settings() {
               <h4 style={{ fontWeight: "normal", marginTop: 24 }}>Voice cloning consent</h4>
               <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>
                 Yaadein only clones a voice with explicit consent, and only to narrate that person&apos;s own stories.
-                The voice model is never used for anything else, and consent can be withdrawn anytime.</p>
+                The voice model is never used for anything else, and consent can be withdrawn anytime.
+                {voiceProfile && !voiceProfile.enrolled && (
+                  <> We&apos;ll clone your voice from your latest story recordings
+                    ({voiceProfile.recordings_available || 0} available) — record at least one story first.</>
+                )}</p>
               <label style={{ display: "flex", gap: 10, alignItems: "flex-start", color: "var(--ink)" }}>
                 <input type="checkbox" style={{ width: "auto", marginTop: 4 }} checked={consent}
                        onChange={e => setConsent(e.target.checked)} />

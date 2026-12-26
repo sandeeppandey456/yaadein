@@ -35,7 +35,7 @@ export default function ChapterExtras({ chapter }: { chapter: any }) {
       const r = await setAudioShare(chapter.id, !shareUrl);
       setShareUrl(r.url || "");
       setMsg(r.enabled
-        ? "Listening link on — the printed book's QR code will open the original recording."
+        ? "Listening link on - the printed QR code will play this chapter narrated in the storyteller's own cloned voice."
         : "Listening link off.");
     } catch (e: any) { setMsg(e?.message || "Only the book owner can change this."); }
     finally { setBusy(""); }
