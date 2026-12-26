@@ -1,677 +1,1028 @@
 [
- {
-  "slug": "childhood-1",
-  "stage": "childhood",
-  "question_en": "Tell me about the house you grew up in. What did it smell like in the morning?",
-  "question_hi": "अपने बचपन के घर के बारे में बताइए। सुबह वहाँ कैसी खुशबू आती थी?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 0,
-  "translations": {
-   "ta": "நீங்கள் வளர்ந்த வீட்டைப் பற்றி சொல்லுங்கள். காலையில் அங்கு என்ன வாசனை வரும்?",
-   "te": "మీరు పెరిగిన ఇంటి గురించి చెప్పండి. ఉదయం అక్కడ ఏ వాసన వచ్చేది?",
-   "bn": "যে বাড়িতে বড় হয়েছেন তার কথা বলুন। সকালে সেখানে কীসের গন্ধ পাওয়া যেত?",
-   "mr": "तुम्ही लहानाचे मोठे झालेल्या घराबद्दल सांगा. सकाळी तिथे कशाचा वास यायचा?"
+  {
+    "slug": "childhood-1",
+    "stage": "childhood",
+    "question_en": "Tell me about the house you grew up in. What did it smell like in the morning?",
+    "question_hi": "अपने बचपन के घर के बारे में बताइए। सुबह वहाँ कैसी खुशबू आती थी?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 0,
+    "translations": {
+      "ta": "நீங்கள் வளர்ந்த வீட்டைப் பற்றி சொல்லுங்கள். காலையில் அங்கு என்ன வாசனை வரும்?",
+      "te": "మీరు పెరిగిన ఇంటి గురించి చెప్పండి. ఉదయం అక్కడ ఏ వాసన వచ్చేది?",
+      "bn": "যে বাড়িতে বড় হয়েছেন তার কথা বলুন। সকালে সেখানে কীসের গন্ধ পাওয়া যেত?",
+      "mr": "तुम्ही लहानाचे मोठे झालेल्या घराबद्दल सांगा. सकाळी तिथे कशाचा वास यायचा?"
+    }
+  },
+  {
+    "slug": "childhood-2",
+    "stage": "childhood",
+    "question_en": "What is your earliest memory — the very first scene you can still see?",
+    "question_hi": "आपकी सबसे पहली याद क्या है?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 1,
+    "translations": {}
+  },
+  {
+    "slug": "childhood-3",
+    "stage": "childhood",
+    "question_en": "Who was your best friend as a child, and what mischief did you get into together?",
+    "question_hi": "बचपन में आपका सबसे अच्छा दोस्त कौन था?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 2,
+    "translations": {}
+  },
+  {
+    "slug": "childhood-4",
+    "stage": "childhood",
+    "question_en": "What game did you play till it got dark, and who called you back home?",
+    "question_hi": "आप कौन-सा खेल अंधेरा होने तक खेलते थे?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 3,
+    "translations": {}
+  },
+  {
+    "slug": "childhood-5",
+    "stage": "childhood",
+    "question_en": "What did festivals feel like in your home when you were small?",
+    "question_hi": "बचपन में आपके घर त्योहार कैसे मनते थे?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 4,
+    "translations": {}
+  },
+  {
+    "slug": "childhood-6",
+    "stage": "childhood",
+    "question_en": "Was there a scolding or a punishment you still remember word for word?",
+    "question_hi": "कोई डाँट जो आज भी याद हो?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 5,
+    "translations": {}
+  },
+  {
+    "slug": "family-1",
+    "stage": "family",
+    "question_en": "Tell me about your mother — not as a mother, but as a person. What made her laugh?",
+    "question_hi": "अपनी माँ के बारे में बताइए — एक इंसान के रूप में।",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 0,
+    "translations": {
+      "ta": "உங்கள் அம்மாவைப் பற்றி சொல்லுங்கள் — அம்மாவாக அல்ல, ஒரு மனிதராக. அவரைச் சிரிக்க வைத்தது எது?",
+      "te": "మీ అమ్మ గురించి చెప్పండి — అమ్మగా కాదు, ఒక మనిషిగా. ఆమెను నవ్వించేది ఏమిటి?",
+      "bn": "আপনার মায়ের কথা বলুন — মা হিসেবে নয়, একজন মানুষ হিসেবে। কী তাঁকে হাসাত?",
+      "mr": "तुमच्या आईबद्दल सांगा — आई म्हणून नाही, एक व्यक्ती म्हणून. तिला हसवणारं काय होतं?"
+    }
+  },
+  {
+    "slug": "family-2",
+    "stage": "family",
+    "question_en": "What is one thing your father never said out loud, but you understood anyway?",
+    "question_hi": "पिता की कौन-सी बात बिना कहे समझ आ गई?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 1,
+    "translations": {}
+  },
+  {
+    "slug": "family-3",
+    "stage": "family",
+    "question_en": "Which relative was the storyteller of the family? Tell me one of their stories.",
+    "question_hi": "परिवार में कहानियाँ कौन सुनाता था?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 2,
+    "translations": {}
+  },
+  {
+    "slug": "family-4",
+    "stage": "family",
+    "question_en": "What food from home do you still crave, and who made it best?",
+    "question_hi": "घर का कौन-सा खाना आज भी याद आता है?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 3,
+    "translations": {}
+  },
+  {
+    "slug": "family-5",
+    "stage": "family",
+    "question_en": "Was there a family secret or a difficult year nobody talked about?",
+    "question_hi": "परिवार का कोई कठिन साल?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 4,
+    "translations": {}
+  },
+  {
+    "slug": "family-6",
+    "stage": "family",
+    "question_en": "What did your grandparents teach you that school never did?",
+    "question_hi": "दादा-दादी/नाना-नानी ने क्या सिखाया?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 5,
+    "translations": {}
+  },
+  {
+    "slug": "school-1",
+    "stage": "school",
+    "question_en": "Tell me about a teacher who changed something in you.",
+    "question_hi": "किस शिक्षक ने आपको बदला?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 0,
+    "translations": {
+      "ta": "உங்களுக்குள் ஏதோ ஒன்றை மாற்றிய ஒரு ஆசிரியரைப் பற்றி சொல்லுங்கள்.",
+      "te": "మీలో ఏదో మార్చిన ఒక ఉపాధ్యాయుడి గురించి చెప్పండి.",
+      "bn": "এমন একজন শিক্ষকের কথা বলুন যিনি আপনার মধ্যে কিছু বদলে দিয়েছিলেন।",
+      "mr": "तुमच्यात काहीतरी बदल घडवणाऱ्या एका शिक्षकाबद्दल सांगा."
+    }
+  },
+  {
+    "slug": "school-2",
+    "stage": "school",
+    "question_en": "What were you famous — or infamous — for in school?",
+    "question_hi": "स्कूल में आप किस बात के लिए जाने जाते थे?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 1,
+    "translations": {}
+  },
+  {
+    "slug": "school-3",
+    "stage": "school",
+    "question_en": "Describe your walk or ride to school. Who was with you?",
+    "question_hi": "स्कूल का रास्ता कैसा था?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 2,
+    "translations": {}
+  },
+  {
+    "slug": "school-4",
+    "stage": "school",
+    "question_en": "Was there a subject you hated, and a moment it suddenly made sense — or never did?",
+    "question_hi": "कौन-सा विषय सबसे कठिन लगता था?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 3,
+    "translations": {}
+  },
+  {
+    "slug": "school-5",
+    "stage": "school",
+    "question_en": "Tell me about an exam, a result, or a report card day you will never forget.",
+    "question_hi": "कोई परीक्षा या रिज़ल्ट का दिन जो भूल न पाए?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 4,
+    "translations": {}
+  },
+  {
+    "slug": "youth-1",
+    "stage": "youth",
+    "question_en": "When did you first feel like an adult — what happened that day?",
+    "question_hi": "पहली बार वयस्क कब महसूस किया?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 0,
+    "translations": {
+      "ta": "நீங்கள் முதன்முதலில் பெரியவராக உணர்ந்தது எப்போது — அன்று என்ன நடந்தது?",
+      "te": "మీరు మొదటిసారి పెద్దవారిగా భావించింది ఎప్పుడు — ఆ రోజు ఏం జరిగింది?",
+      "bn": "কবে প্রথম নিজেকে প্রাপ্তবয়স্ক মনে হয়েছিল — সেদিন কী ঘটেছিল?",
+      "mr": "तुम्हाला पहिल्यांदा प्रौढ असल्यासारखं कधी वाटलं — त्या दिवशी काय घडलं?"
+    }
+  },
+  {
+    "slug": "youth-2",
+    "stage": "youth",
+    "question_en": "Tell me about your first salary or first money you earned yourself. What did you buy?",
+    "question_hi": "पहली कमाई से क्या खरीदा था?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 1,
+    "translations": {}
+  },
+  {
+    "slug": "youth-3",
+    "stage": "youth",
+    "question_en": "What dream did you quietly give up, and do you still think about it?",
+    "question_hi": "कौन-सा सपना छूट गया?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 2,
+    "translations": {}
+  },
+  {
+    "slug": "youth-4",
+    "stage": "youth",
+    "question_en": "Tell me about a journey you took alone that changed you.",
+    "question_hi": "अकेले की गई कौन-सी यात्रा ने आपको बदला?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 3,
+    "translations": {}
+  },
+  {
+    "slug": "youth-5",
+    "stage": "youth",
+    "question_en": "Who was your first love, and what did that teach you?",
+    "question_hi": "पहला प्यार — उससे क्या सीखा?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 4,
+    "translations": {}
+  },
+  {
+    "slug": "work-1",
+    "stage": "work",
+    "question_en": "Tell me about your first job — the first day, the first mistake, the first praise.",
+    "question_hi": "पहली नौकरी का पहला दिन कैसा था?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 0,
+    "translations": {
+      "ta": "உங்கள் முதல் வேலையைப் பற்றி சொல்லுங்கள் — முதல் நாள், முதல் தவறு, முதல் பாராட்டு.",
+      "te": "మీ మొదటి ఉద్యోగం గురించి చెప్పండి — మొదటి రోజు, మొదటి తప్పు, మొదటి ప్రశంస.",
+      "bn": "আপনার প্রথম চাকরির কথা বলুন — প্রথম দিন, প্রথম ভুল, প্রথম প্রশংসা।",
+      "mr": "तुमच्या पहिल्या नोकरीबद्दल सांगा — पहिला दिवस, पहिली चूक, पहिलं कौतुक."
+    }
+  },
+  {
+    "slug": "work-2",
+    "stage": "work",
+    "question_en": "What is the hardest you have ever worked, and was it worth it?",
+    "question_hi": "सबसे ज़्यादा मेहनत कब की?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 1,
+    "translations": {}
+  },
+  {
+    "slug": "work-3",
+    "stage": "work",
+    "question_en": "Tell me about a boss or mentor who shaped how you work today.",
+    "question_hi": "किस मार्गदर्शक ने आपको बनाया?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 2,
+    "translations": {}
+  },
+  {
+    "slug": "work-4",
+    "stage": "work",
+    "question_en": "Was there a moment you almost quit everything? What stopped you?",
+    "question_hi": "कभी सब छोड़ने का मन हुआ?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 3,
+    "translations": {}
+  },
+  {
+    "slug": "work-5",
+    "stage": "work",
+    "question_en": "What are you proudest of in your working life — that nobody gave you a certificate for?",
+    "question_hi": "काम में सबसे ज़्यादा गर्व किस बात पर है?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 4,
+    "translations": {}
+  },
+  {
+    "slug": "love-1",
+    "stage": "love",
+    "question_en": "How did you meet your partner? Tell it like a film scene.",
+    "question_hi": "अपने जीवनसाथी से कैसे मिले?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 0,
+    "translations": {
+      "ta": "உங்கள் துணையை எப்படிச் சந்தித்தீர்கள்? ஒரு திரைப்படக் காட்சி போலச் சொல்லுங்கள்.",
+      "te": "మీ భాగస్వామిని ఎలా కలిశారు? ఒక సినిమా సన్నివేశంలా చెప్పండి.",
+      "bn": "আপনার সঙ্গীর সঙ্গে কীভাবে দেখা হয়েছিল? সিনেমার দৃশ্যের মতো করে বলুন।",
+      "mr": "तुमच्या जोडीदाराला तुम्ही कसे भेटलात? एखाद्या चित्रपटातील दृश्यासारखं सांगा."
+    }
+  },
+  {
+    "slug": "love-2",
+    "stage": "love",
+    "question_en": "What is a small, ordinary moment with your loved one you wish you could live again?",
+    "question_hi": "कोई छोटा-सा पल जो फिर जीना चाहेंगे?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 1,
+    "translations": {}
+  },
+  {
+    "slug": "love-3",
+    "stage": "love",
+    "question_en": "Tell me about a fight that made the relationship stronger.",
+    "question_hi": "कौन-सी लड़ाई ने रिश्ता मज़बूत किया?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 2,
+    "translations": {}
+  },
+  {
+    "slug": "love-4",
+    "stage": "love",
+    "question_en": "What does love mean to you now, compared to when you were twenty?",
+    "question_hi": "अब प्यार का मतलब क्या है?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 3,
+    "translations": {}
+  },
+  {
+    "slug": "struggles-1",
+    "stage": "struggles",
+    "question_en": "Tell me about the hardest year of your life. How did you get through it?",
+    "question_hi": "ज़िंदगी का सबसे कठिन साल कौन-सा था?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 0,
+    "translations": {
+      "ta": "உங்கள் வாழ்க்கையின் மிகக் கடினமான ஆண்டைப் பற்றி சொல்லுங்கள். அதை எப்படிக் கடந்தீர்கள்?",
+      "te": "మీ జీవితంలో అత్యంత కష్టమైన సంవత్సరం గురించి చెప్పండి. దాన్ని ఎలా దాటారు?",
+      "bn": "আপনার জীবনের সবচেয়ে কঠিন বছরের কথা বলুন। কীভাবে পার করেছিলেন?",
+      "mr": "तुमच्या आयुष्यातील सर्वात कठीण वर्षाबद्दल सांगा. ते तुम्ही कसं पार केलंत?"
+    }
+  },
+  {
+    "slug": "struggles-2",
+    "stage": "struggles",
+    "question_en": "Have you ever lost someone who changed the shape of your days?",
+    "question_hi": "किसी अपने को खोने का अनुभव?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 1,
+    "translations": {}
+  },
+  {
+    "slug": "struggles-3",
+    "stage": "struggles",
+    "question_en": "Was there a time money was truly tight? What did you learn to live without?",
+    "question_hi": "जब पैसे की तंगी थी, तब क्या सीखा?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 2,
+    "translations": {}
+  },
+  {
+    "slug": "struggles-4",
+    "stage": "struggles",
+    "question_en": "What failure still stings — and what did it quietly build in you?",
+    "question_hi": "कौन-सी असफलता आज भी चुभती है?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 3,
+    "translations": {}
+  },
+  {
+    "slug": "struggles-5",
+    "stage": "struggles",
+    "question_en": "Tell me about a time you had to start over from zero.",
+    "question_hi": "शून्य से फिर शुरुआत कब करनी पड़ी?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 4,
+    "translations": {}
+  },
+  {
+    "slug": "turning_points-1",
+    "stage": "turning_points",
+    "question_en": "What is the one decision that split your life into 'before' and 'after'?",
+    "question_hi": "वह एक फ़ैसला जिसने ज़िंदगी बदल दी?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 0,
+    "translations": {
+      "ta": "உங்கள் வாழ்க்கையை 'முன்பு' மற்றும் 'பின்பு' எனப் பிரித்த அந்த ஒரு முடிவு எது?",
+      "te": "మీ జీవితాన్ని 'ముందు' మరియు 'తర్వాత'గా విభజించిన ఆ ఒక్క నిర్ణయం ఏమిటి?",
+      "bn": "কোন একটি সিদ্ধান্ত আপনার জীবনকে 'আগে' ও 'পরে'-তে ভাগ করে দিয়েছিল?",
+      "mr": "तुमचं आयुष्य 'आधी' आणि 'नंतर' असं विभागणारा तो एक निर्णय कोणता?"
+    }
+  },
+  {
+    "slug": "turning_points-2",
+    "stage": "turning_points",
+    "question_en": "Tell me about a stranger who helped you at exactly the right moment.",
+    "question_hi": "किस अजनबी ने सही समय पर मदद की?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 1,
+    "translations": {}
+  },
+  {
+    "slug": "turning_points-3",
+    "stage": "turning_points",
+    "question_en": "Was there a phone call, a letter, or a piece of news that changed everything?",
+    "question_hi": "वह फ़ोन कॉल या ख़बर जिसने सब बदल दिया?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 2,
+    "translations": {}
+  },
+  {
+    "slug": "turning_points-4",
+    "stage": "turning_points",
+    "question_en": "If you could relive one single day exactly as it was, which day?",
+    "question_hi": "कौन-सा एक दिन फिर जीना चाहेंगे?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 3,
+    "translations": {}
+  },
+  {
+    "slug": "wisdom-1",
+    "stage": "wisdom",
+    "question_en": "What do you know now that you wish someone had told you at twenty?",
+    "question_hi": "बीस साल की उम्र में क्या जानना चाहिए था?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 0,
+    "translations": {
+      "ta": "இருபது வயதில் யாராவது சொல்லியிருக்க வேண்டும் என்று நீங்கள் விரும்பும், இப்போது தெரிந்தது என்ன?",
+      "te": "ఇరవై ఏళ్ల వయసులో ఎవరైనా చెప్పి ఉంటే బాగుండేదని మీరు అనుకునే, ఇప్పుడు తెలిసినది ఏమిటి?",
+      "bn": "এখন যা জানেন, বিশ বছর বয়সে কেউ বলে দিলে ভালো হতো বলে মনে হয়?",
+      "mr": "आता तुम्हाला जे कळतं, ते विसाव्या वर्षी कोणी सांगितलं असतं तर बरं झालं असतं असं वाटतं?"
+    }
+  },
+  {
+    "slug": "wisdom-2",
+    "stage": "wisdom",
+    "question_en": "What should your grandchildren know about the world you grew up in?",
+    "question_hi": "पोते-पोतियों को अपने समय के बारे में क्या बताना चाहेंगे?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 1,
+    "translations": {}
+  },
+  {
+    "slug": "wisdom-3",
+    "stage": "wisdom",
+    "question_en": "What are you still curious about? What do you still want to learn?",
+    "question_hi": "अब भी क्या सीखना चाहते हैं?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 2,
+    "translations": {}
+  },
+  {
+    "slug": "wisdom-4",
+    "stage": "wisdom",
+    "question_en": "How do you want to be remembered — in one honest sentence?",
+    "question_hi": "आपको कैसे याद किया जाए?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 3,
+    "translations": {}
+  },
+  {
+    "slug": "wisdom-5",
+    "stage": "wisdom",
+    "question_en": "Is there something you have never told anyone, that you want recorded here?",
+    "question_hi": "कोई बात जो कभी किसी से न कही हो?",
+    "follow_ups": [
+      "What happened next?",
+      "Who else was there, and what did they say?",
+      "What did it feel like in that moment?",
+      "Why does this memory still stay with you?"
+    ],
+    "sort_order": 4,
+    "translations": {}
+  },
+  {
+    "slug": "childhood-7",
+    "stage": "childhood",
+    "question_en": "What did your childhood home sound like? The morning sounds, the street, the people.",
+    "question_hi": "???? ???? ?? ?? ???? ????? ???? ??? ???? ?? ???????, ???, ?? ????",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 6
+  },
+  {
+    "slug": "childhood-8",
+    "stage": "childhood",
+    "question_en": "Who was the first person outside your family you remember trusting?",
+    "question_hi": "?????? ?? ???? ?? ???? ????? ??? ?? ??? ?? ???? ???? ??? ????? ????",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 7
+  },
+  {
+    "slug": "family-7",
+    "stage": "family",
+    "question_en": "What is a family tradition or saying that you still carry with you?",
+    "question_hi": "?????? ?? ??? ??? ?? ?????? ?? ????? ?? ?? ?? ?? ???? ??? ???",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 6
+  },
+  {
+    "slug": "family-8",
+    "stage": "family",
+    "question_en": "Who in your family understood you best without needing many words? What were they like?",
+    "question_hi": "?????? ??? ??? ???? ???? ??? ??? ???? ??? ?? ???? ???",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 7
+  },
+  {
+    "slug": "school-6",
+    "stage": "school",
+    "question_en": "What did you love learning about, even if it was not in the syllabus?",
+    "question_hi": "???? ??? ?? ???? ????? ???? ????? ???? ??, ??? ?? ??????? ??? ? ???",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 5
+  },
+  {
+    "slug": "school-7",
+    "stage": "school",
+    "question_en": "Describe the walk or ride to school ? who did you go with, and what did you talk about?",
+    "question_hi": "????? ???? ?? ?????? ???? ??? ?? ????? ??? ???? ?? ?? ?????? ??? ???? ????? ???? ????",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 6
+  },
+  {
+    "slug": "school-8",
+    "stage": "school",
+    "question_en": "What is one lesson from school that stayed with you long after the classroom?",
+    "question_hi": "????? ?? ?? ??? ?? ??? ?? ?? ????? ?? ??? ?? ???? ?? ??? ????",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 7
+  },
+  {
+    "slug": "youth-6",
+    "stage": "youth",
+    "question_en": "What did freedom feel like the first time you had some of your own?",
+    "question_hi": "???? ??? ?? ???? ??? ???? ????? ?? ?????? ??, ?? ???? ????",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 5
+  },
+  {
+    "slug": "youth-7",
+    "stage": "youth",
+    "question_en": "Who was your closest friend in those years, and what did you do together?",
+    "question_hi": "?? ????? ???? ???? ????? ????? ??? ??, ?? ?? ??? ??? ???? ???? ???",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 6
+  },
+  {
+    "slug": "youth-8",
+    "stage": "youth",
+    "question_en": "What was a dream or plan you had then that nobody knew about?",
+    "question_hi": "?? ??? ???? ??? ??? ?? ???? ?? ????? ?? ????? ???? ??? ???? ?? ??? ???? ???",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 7
+  },
+  {
+    "slug": "work-6",
+    "stage": "work",
+    "question_en": "What was your first job or first earning, and what did that money mean to you?",
+    "question_hi": "???? ???? ????? ?? ???? ???? ???? ??, ?? ?? ???? ?? ???? ??? ???? ???? ???",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 5
+  },
+  {
+    "slug": "work-7",
+    "stage": "work",
+    "question_en": "Who taught you the most at work ? not by telling, but by doing?",
+    "question_hi": "??? ??? ???? ???? ??????? ????? ?????? ? ???? ????, ?????",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 6
+  },
+  {
+    "slug": "work-8",
+    "stage": "work",
+    "question_en": "What part of your work made you feel most like yourself?",
+    "question_hi": "???? ??? ?? ??? ?? ?????? ???? ???? ??????? ??? ???? ????? ????? ???",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 7
+  },
+  {
+    "slug": "love-5",
+    "stage": "love",
+    "question_en": "What is a small act of care from someone that you have never forgotten?",
+    "question_hi": "???? ?? ?????? ?? ?? ???? ?? ??? ??? ?? ?? ???? ?? ?? ?? ???? ??? ????",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 4
+  },
+  {
+    "slug": "love-6",
+    "stage": "love",
+    "question_en": "How did you learn what love looks like in ordinary, everyday life?",
+    "question_hi": "????????? ?? ??????? ??? ????? ???? ????? ??, ?? ???? ???? ?????",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 5
+  },
+  {
+    "slug": "love-7",
+    "stage": "love",
+    "question_en": "Which relationship changed the way you see yourself, and how?",
+    "question_hi": "??? ?????? ?? ???? ???? ???? ??? ??? ??? ??, ?? ?????",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 6
+  },
+  {
+    "slug": "love-8",
+    "stage": "love",
+    "question_en": "What do you wish you had said out loud to someone you cared about?",
+    "question_hi": "???? ???? ?? ?? ??? ?? ??? ???? ????? ?? ?? ?? ? ????",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 7
+  },
+  {
+    "slug": "struggles-6",
+    "stage": "struggles",
+    "question_en": "What was a hard season that taught you something you could not have learned any other way?",
+    "question_hi": "???? ?? ??? ?? ???? ??? ???? ??? ??? ?? ??? ?? ???? ?? ??? ?? ???? ??????",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 5
+  },
+  {
+    "slug": "struggles-7",
+    "stage": "struggles",
+    "question_en": "Who stood beside you when things were hardest, and what did they do?",
+    "question_hi": "???? ???? ??? ??? ??? ???? ??? ???? ???, ?? ???????? ???? ?????",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 6
+  },
+  {
+    "slug": "struggles-8",
+    "stage": "struggles",
+    "question_en": "How did you find the strength to keep going on a day you wanted to give up?",
+    "question_hi": "??? ??? ?? ??? ????? ????? ??, ?? ??? ??? ????? ?? ?????? ???? ???? ?? ?????",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 7
+  },
+  {
+    "slug": "turning_points-5",
+    "stage": "turning_points",
+    "question_en": "What is a choice you made that surprised even you?",
+    "question_hi": "??? ??? ?? ????? ?? ????? ???? ?? ????? ?????",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 4
+  },
+  {
+    "slug": "turning_points-6",
+    "stage": "turning_points",
+    "question_en": "Was there a moment when you realized you had become an adult? What happened?",
+    "question_hi": "???? ??? ??? ?? ?? ?? ???? ??? ?? ?? ???? ?? ?? ???? ?? ???? ????",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 5
+  },
+  {
+    "slug": "turning_points-7",
+    "stage": "turning_points",
+    "question_en": "What door closed in your life that, looking back, opened a better one?",
+    "question_hi": "???? ??? ??? ?? ??????? ??? ??? ????? ???? ?????? ????? ?? ?? ????? ?????? ?????",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 6
+  },
+  {
+    "slug": "turning_points-8",
+    "stage": "turning_points",
+    "question_en": "If you could revisit one day from your past to understand it better, which day would it be?",
+    "question_hi": "??? ?? ???? ???? ?? ?? ??? ?? ????? ?? ??? ?????? ?? ????, ?? ??? ?? ??? ??????",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 7
+  },
+  {
+    "slug": "wisdom-6",
+    "stage": "wisdom",
+    "question_en": "What advice do you give often, even though it took you years to learn?",
+    "question_hi": "?? ????? ??? ?? ???? ???? ???, ??? ??? ????? ??? ???? ?????? ????",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 5
+  },
+  {
+    "slug": "wisdom-7",
+    "stage": "wisdom",
+    "question_en": "What matters less to you now than it did ten years ago?",
+    "question_hi": "?? ??? ???? ?? ??????? ?? ??? ???? ?? ?????? ???? ??? ?? ?? ?? ???",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 6
+  },
+  {
+    "slug": "wisdom-8",
+    "stage": "wisdom",
+    "question_en": "What do you hope your family understands about you long after this conversation?",
+    "question_hi": "?? ????? ??? ?? ?? ?????? ?? ???? ??? ?? ?????? ???? ???? ??? ???? ?????",
+    "follow_ups": [
+      "What happened next?",
+      "How did that feel at the time?",
+      "Who else was part of this memory?"
+    ],
+    "translations": {},
+    "sort_order": 7
   }
- },
- {
-  "slug": "childhood-2",
-  "stage": "childhood",
-  "question_en": "What is your earliest memory — the very first scene you can still see?",
-  "question_hi": "आपकी सबसे पहली याद क्या है?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 1,
-  "translations": {}
- },
- {
-  "slug": "childhood-3",
-  "stage": "childhood",
-  "question_en": "Who was your best friend as a child, and what mischief did you get into together?",
-  "question_hi": "बचपन में आपका सबसे अच्छा दोस्त कौन था?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 2,
-  "translations": {}
- },
- {
-  "slug": "childhood-4",
-  "stage": "childhood",
-  "question_en": "What game did you play till it got dark, and who called you back home?",
-  "question_hi": "आप कौन-सा खेल अंधेरा होने तक खेलते थे?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 3,
-  "translations": {}
- },
- {
-  "slug": "childhood-5",
-  "stage": "childhood",
-  "question_en": "What did festivals feel like in your home when you were small?",
-  "question_hi": "बचपन में आपके घर त्योहार कैसे मनते थे?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 4,
-  "translations": {}
- },
- {
-  "slug": "childhood-6",
-  "stage": "childhood",
-  "question_en": "Was there a scolding or a punishment you still remember word for word?",
-  "question_hi": "कोई डाँट जो आज भी याद हो?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 5,
-  "translations": {}
- },
- {
-  "slug": "family-1",
-  "stage": "family",
-  "question_en": "Tell me about your mother — not as a mother, but as a person. What made her laugh?",
-  "question_hi": "अपनी माँ के बारे में बताइए — एक इंसान के रूप में।",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 0,
-  "translations": {
-   "ta": "உங்கள் அம்மாவைப் பற்றி சொல்லுங்கள் — அம்மாவாக அல்ல, ஒரு மனிதராக. அவரைச் சிரிக்க வைத்தது எது?",
-   "te": "మీ అమ్మ గురించి చెప్పండి — అమ్మగా కాదు, ఒక మనిషిగా. ఆమెను నవ్వించేది ఏమిటి?",
-   "bn": "আপনার মায়ের কথা বলুন — মা হিসেবে নয়, একজন মানুষ হিসেবে। কী তাঁকে হাসাত?",
-   "mr": "तुमच्या आईबद्दल सांगा — आई म्हणून नाही, एक व्यक्ती म्हणून. तिला हसवणारं काय होतं?"
-  }
- },
- {
-  "slug": "family-2",
-  "stage": "family",
-  "question_en": "What is one thing your father never said out loud, but you understood anyway?",
-  "question_hi": "पिता की कौन-सी बात बिना कहे समझ आ गई?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 1,
-  "translations": {}
- },
- {
-  "slug": "family-3",
-  "stage": "family",
-  "question_en": "Which relative was the storyteller of the family? Tell me one of their stories.",
-  "question_hi": "परिवार में कहानियाँ कौन सुनाता था?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 2,
-  "translations": {}
- },
- {
-  "slug": "family-4",
-  "stage": "family",
-  "question_en": "What food from home do you still crave, and who made it best?",
-  "question_hi": "घर का कौन-सा खाना आज भी याद आता है?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 3,
-  "translations": {}
- },
- {
-  "slug": "family-5",
-  "stage": "family",
-  "question_en": "Was there a family secret or a difficult year nobody talked about?",
-  "question_hi": "परिवार का कोई कठिन साल?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 4,
-  "translations": {}
- },
- {
-  "slug": "family-6",
-  "stage": "family",
-  "question_en": "What did your grandparents teach you that school never did?",
-  "question_hi": "दादा-दादी/नाना-नानी ने क्या सिखाया?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 5,
-  "translations": {}
- },
- {
-  "slug": "school-1",
-  "stage": "school",
-  "question_en": "Tell me about a teacher who changed something in you.",
-  "question_hi": "किस शिक्षक ने आपको बदला?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 0,
-  "translations": {
-   "ta": "உங்களுக்குள் ஏதோ ஒன்றை மாற்றிய ஒரு ஆசிரியரைப் பற்றி சொல்லுங்கள்.",
-   "te": "మీలో ఏదో మార్చిన ఒక ఉపాధ్యాయుడి గురించి చెప్పండి.",
-   "bn": "এমন একজন শিক্ষকের কথা বলুন যিনি আপনার মধ্যে কিছু বদলে দিয়েছিলেন।",
-   "mr": "तुमच्यात काहीतरी बदल घडवणाऱ्या एका शिक्षकाबद्दल सांगा."
-  }
- },
- {
-  "slug": "school-2",
-  "stage": "school",
-  "question_en": "What were you famous — or infamous — for in school?",
-  "question_hi": "स्कूल में आप किस बात के लिए जाने जाते थे?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 1,
-  "translations": {}
- },
- {
-  "slug": "school-3",
-  "stage": "school",
-  "question_en": "Describe your walk or ride to school. Who was with you?",
-  "question_hi": "स्कूल का रास्ता कैसा था?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 2,
-  "translations": {}
- },
- {
-  "slug": "school-4",
-  "stage": "school",
-  "question_en": "Was there a subject you hated, and a moment it suddenly made sense — or never did?",
-  "question_hi": "कौन-सा विषय सबसे कठिन लगता था?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 3,
-  "translations": {}
- },
- {
-  "slug": "school-5",
-  "stage": "school",
-  "question_en": "Tell me about an exam, a result, or a report card day you will never forget.",
-  "question_hi": "कोई परीक्षा या रिज़ल्ट का दिन जो भूल न पाए?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 4,
-  "translations": {}
- },
- {
-  "slug": "youth-1",
-  "stage": "youth",
-  "question_en": "When did you first feel like an adult — what happened that day?",
-  "question_hi": "पहली बार वयस्क कब महसूस किया?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 0,
-  "translations": {
-   "ta": "நீங்கள் முதன்முதலில் பெரியவராக உணர்ந்தது எப்போது — அன்று என்ன நடந்தது?",
-   "te": "మీరు మొదటిసారి పెద్దవారిగా భావించింది ఎప్పుడు — ఆ రోజు ఏం జరిగింది?",
-   "bn": "কবে প্রথম নিজেকে প্রাপ্তবয়স্ক মনে হয়েছিল — সেদিন কী ঘটেছিল?",
-   "mr": "तुम्हाला पहिल्यांदा प्रौढ असल्यासारखं कधी वाटलं — त्या दिवशी काय घडलं?"
-  }
- },
- {
-  "slug": "youth-2",
-  "stage": "youth",
-  "question_en": "Tell me about your first salary or first money you earned yourself. What did you buy?",
-  "question_hi": "पहली कमाई से क्या खरीदा था?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 1,
-  "translations": {}
- },
- {
-  "slug": "youth-3",
-  "stage": "youth",
-  "question_en": "What dream did you quietly give up, and do you still think about it?",
-  "question_hi": "कौन-सा सपना छूट गया?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 2,
-  "translations": {}
- },
- {
-  "slug": "youth-4",
-  "stage": "youth",
-  "question_en": "Tell me about a journey you took alone that changed you.",
-  "question_hi": "अकेले की गई कौन-सी यात्रा ने आपको बदला?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 3,
-  "translations": {}
- },
- {
-  "slug": "youth-5",
-  "stage": "youth",
-  "question_en": "Who was your first love, and what did that teach you?",
-  "question_hi": "पहला प्यार — उससे क्या सीखा?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 4,
-  "translations": {}
- },
- {
-  "slug": "work-1",
-  "stage": "work",
-  "question_en": "Tell me about your first job — the first day, the first mistake, the first praise.",
-  "question_hi": "पहली नौकरी का पहला दिन कैसा था?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 0,
-  "translations": {
-   "ta": "உங்கள் முதல் வேலையைப் பற்றி சொல்லுங்கள் — முதல் நாள், முதல் தவறு, முதல் பாராட்டு.",
-   "te": "మీ మొదటి ఉద్యోగం గురించి చెప్పండి — మొదటి రోజు, మొదటి తప్పు, మొదటి ప్రశంస.",
-   "bn": "আপনার প্রথম চাকরির কথা বলুন — প্রথম দিন, প্রথম ভুল, প্রথম প্রশংসা।",
-   "mr": "तुमच्या पहिल्या नोकरीबद्दल सांगा — पहिला दिवस, पहिली चूक, पहिलं कौतुक."
-  }
- },
- {
-  "slug": "work-2",
-  "stage": "work",
-  "question_en": "What is the hardest you have ever worked, and was it worth it?",
-  "question_hi": "सबसे ज़्यादा मेहनत कब की?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 1,
-  "translations": {}
- },
- {
-  "slug": "work-3",
-  "stage": "work",
-  "question_en": "Tell me about a boss or mentor who shaped how you work today.",
-  "question_hi": "किस मार्गदर्शक ने आपको बनाया?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 2,
-  "translations": {}
- },
- {
-  "slug": "work-4",
-  "stage": "work",
-  "question_en": "Was there a moment you almost quit everything? What stopped you?",
-  "question_hi": "कभी सब छोड़ने का मन हुआ?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 3,
-  "translations": {}
- },
- {
-  "slug": "work-5",
-  "stage": "work",
-  "question_en": "What are you proudest of in your working life — that nobody gave you a certificate for?",
-  "question_hi": "काम में सबसे ज़्यादा गर्व किस बात पर है?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 4,
-  "translations": {}
- },
- {
-  "slug": "love-1",
-  "stage": "love",
-  "question_en": "How did you meet your partner? Tell it like a film scene.",
-  "question_hi": "अपने जीवनसाथी से कैसे मिले?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 0,
-  "translations": {
-   "ta": "உங்கள் துணையை எப்படிச் சந்தித்தீர்கள்? ஒரு திரைப்படக் காட்சி போலச் சொல்லுங்கள்.",
-   "te": "మీ భాగస్వామిని ఎలా కలిశారు? ఒక సినిమా సన్నివేశంలా చెప్పండి.",
-   "bn": "আপনার সঙ্গীর সঙ্গে কীভাবে দেখা হয়েছিল? সিনেমার দৃশ্যের মতো করে বলুন।",
-   "mr": "तुमच्या जोडीदाराला तुम्ही कसे भेटलात? एखाद्या चित्रपटातील दृश्यासारखं सांगा."
-  }
- },
- {
-  "slug": "love-2",
-  "stage": "love",
-  "question_en": "What is a small, ordinary moment with your loved one you wish you could live again?",
-  "question_hi": "कोई छोटा-सा पल जो फिर जीना चाहेंगे?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 1,
-  "translations": {}
- },
- {
-  "slug": "love-3",
-  "stage": "love",
-  "question_en": "Tell me about a fight that made the relationship stronger.",
-  "question_hi": "कौन-सी लड़ाई ने रिश्ता मज़बूत किया?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 2,
-  "translations": {}
- },
- {
-  "slug": "love-4",
-  "stage": "love",
-  "question_en": "What does love mean to you now, compared to when you were twenty?",
-  "question_hi": "अब प्यार का मतलब क्या है?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 3,
-  "translations": {}
- },
- {
-  "slug": "struggles-1",
-  "stage": "struggles",
-  "question_en": "Tell me about the hardest year of your life. How did you get through it?",
-  "question_hi": "ज़िंदगी का सबसे कठिन साल कौन-सा था?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 0,
-  "translations": {
-   "ta": "உங்கள் வாழ்க்கையின் மிகக் கடினமான ஆண்டைப் பற்றி சொல்லுங்கள். அதை எப்படிக் கடந்தீர்கள்?",
-   "te": "మీ జీవితంలో అత్యంత కష్టమైన సంవత్సరం గురించి చెప్పండి. దాన్ని ఎలా దాటారు?",
-   "bn": "আপনার জীবনের সবচেয়ে কঠিন বছরের কথা বলুন। কীভাবে পার করেছিলেন?",
-   "mr": "तुमच्या आयुष्यातील सर्वात कठीण वर्षाबद्दल सांगा. ते तुम्ही कसं पार केलंत?"
-  }
- },
- {
-  "slug": "struggles-2",
-  "stage": "struggles",
-  "question_en": "Have you ever lost someone who changed the shape of your days?",
-  "question_hi": "किसी अपने को खोने का अनुभव?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 1,
-  "translations": {}
- },
- {
-  "slug": "struggles-3",
-  "stage": "struggles",
-  "question_en": "Was there a time money was truly tight? What did you learn to live without?",
-  "question_hi": "जब पैसे की तंगी थी, तब क्या सीखा?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 2,
-  "translations": {}
- },
- {
-  "slug": "struggles-4",
-  "stage": "struggles",
-  "question_en": "What failure still stings — and what did it quietly build in you?",
-  "question_hi": "कौन-सी असफलता आज भी चुभती है?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 3,
-  "translations": {}
- },
- {
-  "slug": "struggles-5",
-  "stage": "struggles",
-  "question_en": "Tell me about a time you had to start over from zero.",
-  "question_hi": "शून्य से फिर शुरुआत कब करनी पड़ी?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 4,
-  "translations": {}
- },
- {
-  "slug": "turning_points-1",
-  "stage": "turning_points",
-  "question_en": "What is the one decision that split your life into 'before' and 'after'?",
-  "question_hi": "वह एक फ़ैसला जिसने ज़िंदगी बदल दी?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 0,
-  "translations": {
-   "ta": "உங்கள் வாழ்க்கையை 'முன்பு' மற்றும் 'பின்பு' எனப் பிரித்த அந்த ஒரு முடிவு எது?",
-   "te": "మీ జీవితాన్ని 'ముందు' మరియు 'తర్వాత'గా విభజించిన ఆ ఒక్క నిర్ణయం ఏమిటి?",
-   "bn": "কোন একটি সিদ্ধান্ত আপনার জীবনকে 'আগে' ও 'পরে'-তে ভাগ করে দিয়েছিল?",
-   "mr": "तुमचं आयुष्य 'आधी' आणि 'नंतर' असं विभागणारा तो एक निर्णय कोणता?"
-  }
- },
- {
-  "slug": "turning_points-2",
-  "stage": "turning_points",
-  "question_en": "Tell me about a stranger who helped you at exactly the right moment.",
-  "question_hi": "किस अजनबी ने सही समय पर मदद की?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 1,
-  "translations": {}
- },
- {
-  "slug": "turning_points-3",
-  "stage": "turning_points",
-  "question_en": "Was there a phone call, a letter, or a piece of news that changed everything?",
-  "question_hi": "वह फ़ोन कॉल या ख़बर जिसने सब बदल दिया?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 2,
-  "translations": {}
- },
- {
-  "slug": "turning_points-4",
-  "stage": "turning_points",
-  "question_en": "If you could relive one single day exactly as it was, which day?",
-  "question_hi": "कौन-सा एक दिन फिर जीना चाहेंगे?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 3,
-  "translations": {}
- },
- {
-  "slug": "wisdom-1",
-  "stage": "wisdom",
-  "question_en": "What do you know now that you wish someone had told you at twenty?",
-  "question_hi": "बीस साल की उम्र में क्या जानना चाहिए था?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 0,
-  "translations": {
-   "ta": "இருபது வயதில் யாராவது சொல்லியிருக்க வேண்டும் என்று நீங்கள் விரும்பும், இப்போது தெரிந்தது என்ன?",
-   "te": "ఇరవై ఏళ్ల వయసులో ఎవరైనా చెప్పి ఉంటే బాగుండేదని మీరు అనుకునే, ఇప్పుడు తెలిసినది ఏమిటి?",
-   "bn": "এখন যা জানেন, বিশ বছর বয়সে কেউ বলে দিলে ভালো হতো বলে মনে হয়?",
-   "mr": "आता तुम्हाला जे कळतं, ते विसाव्या वर्षी कोणी सांगितलं असतं तर बरं झालं असतं असं वाटतं?"
-  }
- },
- {
-  "slug": "wisdom-2",
-  "stage": "wisdom",
-  "question_en": "What should your grandchildren know about the world you grew up in?",
-  "question_hi": "पोते-पोतियों को अपने समय के बारे में क्या बताना चाहेंगे?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 1,
-  "translations": {}
- },
- {
-  "slug": "wisdom-3",
-  "stage": "wisdom",
-  "question_en": "What are you still curious about? What do you still want to learn?",
-  "question_hi": "अब भी क्या सीखना चाहते हैं?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 2,
-  "translations": {}
- },
- {
-  "slug": "wisdom-4",
-  "stage": "wisdom",
-  "question_en": "How do you want to be remembered — in one honest sentence?",
-  "question_hi": "आपको कैसे याद किया जाए?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 3,
-  "translations": {}
- },
- {
-  "slug": "wisdom-5",
-  "stage": "wisdom",
-  "question_en": "Is there something you have never told anyone, that you want recorded here?",
-  "question_hi": "कोई बात जो कभी किसी से न कही हो?",
-  "follow_ups": [
-   "What happened next?",
-   "Who else was there, and what did they say?",
-   "What did it feel like in that moment?",
-   "Why does this memory still stay with you?"
-  ],
-  "sort_order": 4,
-  "translations": {}
- }
 ]

@@ -25,7 +25,7 @@ def _ensure_columns():
     """Lightweight additive migration for existing DBs (new columns only)."""
     from sqlalchemy import inspect, text
     wanted = {
-              "prompts": {"translations": "JSON DEFAULT '{}'"},
+              "prompts": {"translations": "JSON DEFAULT '{}'", "owner_id": "VARCHAR"},
               "users": {"google_sub": "VARCHAR", "email_verified": "BOOLEAN DEFAULT FALSE",
                         "token_version": "INTEGER DEFAULT 0"},
               "storytellers": {"whatsapp_phone": "VARCHAR DEFAULT ''"},
@@ -57,6 +57,7 @@ def _ensure_columns():
         for ddl in (
             "CREATE INDEX IF NOT EXISTS ix_recordings_client_id ON recordings (client_id)",
             "CREATE INDEX IF NOT EXISTS ix_recordings_family_question_id ON recordings (family_question_id)",
+            "CREATE INDEX IF NOT EXISTS ix_prompts_owner_id ON prompts (owner_id)",
             "CREATE UNIQUE INDEX IF NOT EXISTS ix_users_email_lower ON users (lower(email))",
         ):
             try:

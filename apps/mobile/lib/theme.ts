@@ -1,6 +1,8 @@
 export const theme = {
   cream: "#faf3e7", paper: "#fffaf1", ink: "#2b2118",
-  muted: "#7a6a58", accent: "#b3541e", line: "#e7d9c3",
+  muted: "#7a6a58", accent: "#b3541e", accentDark: "#8a4318",
+  accentSoft: "#fdf0e4", line: "#e7d9c3", lineStrong: "#dfcbb0",
+  success: "#35662e", successBg: "#e8f4e4", card: "#fffdf8",
 };
 export const STAGES = [
   { key: "childhood", label: "Childhood", icon: "🪁" },

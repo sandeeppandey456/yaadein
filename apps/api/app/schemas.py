@@ -91,6 +91,16 @@ class CommentIn(BaseModel):
     body: str = Field(min_length=1, max_length=4000)
 class FamilyQuestionIn(BaseModel):
     question: str = Field(min_length=3, max_length=1000)
+class CustomPromptIn(BaseModel):
+    question: str = Field(min_length=3, max_length=1000)
+    stage: str
+    question_hi: str = Field(default="", max_length=1000)
+    language: str = "en"
+class CustomPromptUpdateIn(BaseModel):
+    question: str | None = Field(default=None, min_length=3, max_length=1000)
+    stage: str | None = None
+    question_hi: str | None = Field(default=None, max_length=1000)
+    language: str = "en"
 class WeeklyPromptSettingIn(BaseModel):
     storyteller_id: str; enabled: bool = True; channel: str = "email"
     weekday: int = Field(default=6, ge=0, le=6); email: str = ""; phone: str = ""; language: str = "en"

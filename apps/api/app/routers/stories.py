@@ -125,8 +125,12 @@ async def upload_recording(storyteller_id: str = Form(...), prompt_session_id: s
                            client_id: str | None = Form(None),
                            file: UploadFile = File(...), db: Session = Depends(get_db), user=Depends(current_user)):
     st = own_storyteller(db, user, storyteller_id)
-    if prompt_id and not db.get(models.Prompt, prompt_id):
-        prompt_id = None  # demo/unknown prompt ids must not break the upload
+    if prompt_id:
+        prompt = db.get(models.Prompt, prompt_id)
+        if not prompt:
+            prompt_id = None  # demo/unknown prompt ids must not break the upload
+        elif prompt.owner_id and prompt.owner_id != user.id:
+            raise HTTPException(404, "Question not found")
     if family_question_id and not db.get(models.FamilyQuestion, family_question_id):
         family_question_id = None
     client_id = (client_id or "").strip()[:128] or None
@@ -385,7 +389,9 @@ def journey_progress(storyteller_id: str, db: Session = Depends(get_db), user=De
         if c.prompt_id and c.prompt_id not in by_prompt:
             by_prompt[c.prompt_id] = c
     progress = {}
-    for p in db.query(models.Prompt).all():
+    q = db.query(models.Prompt).filter(
+        (models.Prompt.owner_id.is_(None)) | (models.Prompt.owner_id == user.id))
+    for p in q.all():
         c = by_prompt.get(p.id)
         recs = chapter_recordings(db, c) if c else [
             r for r in db.query(models.Recording)
@@ -394,6 +400,7 @@ def journey_progress(storyteller_id: str, db: Session = Depends(get_db), user=De
             "answered": bool(c), "chapter_id": c.id if c else None,
             "chapter_title": c.title if c else None,
             "answers_count": len(recs),
+            "is_custom": bool(p.owner_id),
             "updated_at": c.updated_at.isoformat() if c and c.updated_at else None}
     return {"storyteller_id": st.id,
             "answered_count": sum(1 for v in progress.values() if v["answered"]),

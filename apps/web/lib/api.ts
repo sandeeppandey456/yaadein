@@ -335,10 +335,18 @@ export const followups = (transcript: string, prompt_question: string) =>
   post("/prompts/followups", { transcript, prompt_question });
 
 // ---- prompts / languages (demo fallback)
+const langQuery = (language?: string) => language ? `?language=${encodeURIComponent(language)}` : "";
 export async function getPrompts(language?: string) {
-  const q = language ? `?language=${language}` : "";
-  return (await tryFetch(`/prompts${q}`)) ?? DEMO_PROMPTS;
+  return (await tryFetch(`/prompts${langQuery(language)}`)) ?? DEMO_PROMPTS;
 }
+export const getCustomPrompts = (language?: string) =>
+  apiJson(`/prompts/mine${langQuery(language)}`, {}, 20000) as Promise<any[]>;
+export const createCustomPrompt = (body: { question: string; stage: string; question_hi?: string; language?: string }) =>
+  post("/prompts/mine", body) as Promise<any>;
+export const updateCustomPrompt = (id: string, body: { question?: string; stage?: string; question_hi?: string; language?: string }) =>
+  patch(`/prompts/mine/${encodeURIComponent(id)}`, body) as Promise<any>;
+export const deleteCustomPrompt = (id: string) =>
+  apiJson(`/prompts/mine/${encodeURIComponent(id)}`, { method: "DELETE" }) as Promise<{ deleted: boolean }>;
 const withBody = (rows: any[]) =>
   rows.map((c: any) => ({ ...c, body: String(c.body_markdown || "").split("\n\n").filter(Boolean) }));
 /** Real chapters only. Logged in: never silently substitute demo chapters. */

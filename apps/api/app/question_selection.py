@@ -2,6 +2,7 @@
 ("Priya wants to know: ..."), then the guided prompt bank, always
 skipping questions the storyteller has already answered."""
 from datetime import datetime, timezone
+from sqlalchemy import or_
 from . import models
 
 STAGE_ORDER = ["childhood", "family", "school", "youth", "work", "love",
@@ -18,7 +19,14 @@ def answered_prompt_ids(db, storyteller_id):
 
 def next_bank_prompt(db, storyteller_id):
     done = answered_prompt_ids(db, storyteller_id)
-    prompts = sorted(db.query(models.Prompt).all(),
+    st = db.get(models.Storyteller, storyteller_id)
+    owner_id = st.owner_id if st else None
+    q = db.query(models.Prompt)
+    if owner_id:
+        q = q.filter(or_(models.Prompt.owner_id.is_(None), models.Prompt.owner_id == owner_id))
+    else:
+        q = q.filter(models.Prompt.owner_id.is_(None))
+    prompts = sorted(q.all(),
                      key=lambda p: (STAGE_ORDER.index(p.stage) if p.stage in STAGE_ORDER else 99,
                                     p.sort_order))
     return next((p for p in prompts if p.id not in done), None)

@@ -33,6 +33,7 @@ class Prompt(Base):
     __tablename__ = "prompts"
     id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
     slug: Mapped[str] = mapped_column(String, unique=True, index=True)
+    owner_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
     stage: Mapped[str] = mapped_column(String, index=True)
     question_en: Mapped[str] = mapped_column(Text)
     question_hi: Mapped[str] = mapped_column(Text, default="")

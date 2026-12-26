@@ -177,7 +177,22 @@ export async function logout() {
   }
 }
 
-export const getPrompts = (language = "en") => apiJson(`/prompts?language=${language}`);
+export const getPrompts = (language = "en") =>
+  apiJson(`/prompts?language=${encodeURIComponent(language)}`);
+export const getCustomPrompts = (language = "en") =>
+  apiJson(`/prompts/mine?language=${encodeURIComponent(language)}`);
+export const createCustomPrompt = (body: {
+  question: string; stage: string; question_hi?: string; language?: string;
+}) => post("/prompts/mine", body);
+export const updateCustomPrompt = (id: string, body: {
+  question?: string; stage?: string; question_hi?: string; language?: string;
+}) => apiJson(`/prompts/mine/${encodeURIComponent(id)}`, {
+  method: "PATCH", body: JSON.stringify(body),
+});
+export const deleteCustomPrompt = (id: string) =>
+  apiJson(`/prompts/mine/${encodeURIComponent(id)}`, { method: "DELETE" });
+export const getJourneyProgress = (storytellerId: string) =>
+  apiJson(`/storytellers/${encodeURIComponent(storytellerId)}/journey`);
 export const getStorytellers = () => apiJson("/storytellers");
 export async function ensureStoryteller(name = "") {
   const user = await getStoredUser();
