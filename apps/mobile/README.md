@@ -32,7 +32,13 @@ Open https://yaadein-orcin.vercel.app in **Safari** on the iPhone →
 Share button → **Add to Home Screen** → Add. Yaadein then opens
 full-screen from its home-screen icon like a native app.
 
-### B. Native iOS app via EAS + TestFlight
+### B. Native app FREE via Expo Go (no payment, no Apple Developer account)
+1. Install **Expo Go** free from the iPhone App Store.
+2. On a computer: `cd apps/mobile && npm install && npx expo start` (API defaults to https://yaadein-api-nine.vercel.app via app.json).
+3. Scan the QR code with the iPhone Camera; Yaadein opens inside Expo Go as a contained native app (login, journey, record, book) using only the API.
+Note: it runs inside the Expo Go shell and needs the dev server running. A fully standalone IPA free requires AltStore/SideStore with 7-day re-signing, or the paid route below.
+
+### C. Native iOS app via EAS + TestFlight (future, paid)
 Requires: an **Apple Developer Program** membership (US$99/year,
 developer.apple.com) and a free **Expo account** (expo.dev).
 Bundle ID is already set: `in.yaadein.app`; API points at
