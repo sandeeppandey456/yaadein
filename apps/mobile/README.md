@@ -24,3 +24,37 @@ LAN IP, not `localhost`, on a physical device. Add that origin to the API's
 - Not part of CI yet; `npm run typecheck` for a local TypeScript check.
 - Next: push notifications for the weekly question, offline recording queue,
   in-app audiobook playback, EAS builds for Play Store / App Store.
+
+## Install on iPhone — two routes
+
+### A. PWA (available now, no App Store)
+Open https://yaadein-orcin.vercel.app in **Safari** on the iPhone →
+Share button → **Add to Home Screen** → Add. Yaadein then opens
+full-screen from its home-screen icon like a native app.
+
+### B. Native iOS app via EAS + TestFlight
+Requires: an **Apple Developer Program** membership (US$99/year,
+developer.apple.com) and a free **Expo account** (expo.dev).
+Bundle ID is already set: `in.yaadein.app`; API points at
+https://yaadein-api-nine.vercel.app.
+
+```bash
+cd apps/mobile
+npm install
+npm install -g eas-cli
+eas login                 # Expo account
+eas init                  # links project, writes extra.eas.projectId
+eas build --platform ios --profile preview      # internal build for your iPhone
+# EAS will walk you through Apple sign-in + signing credentials.
+# Register your iPhone UDID when prompted (internal distribution).
+eas build --platform ios --profile production   # App Store / TestFlight build
+eas submit --platform ios --profile production  # upload to App Store Connect
+```
+
+Before `eas submit`, create the app record in App Store Connect
+(bundle ID `in.yaadein.app`) and replace
+`REPLACE_WITH_APP_STORE_CONNECT_APP_ID` in `eas.json` with its Apple ID.
+TestFlight testers can then install from the TestFlight app.
+Note: the mobile app has not yet been run on a physical device or
+typechecked against installed Expo types — do a preview build and
+smoke-test login + recording before a production submission.
